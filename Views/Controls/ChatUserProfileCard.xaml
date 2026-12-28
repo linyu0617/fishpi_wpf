@@ -1,0 +1,206 @@
+<UserControl x:Class="FishPi.Desktop.Views.Controls.ChatUserProfileCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:FishPi.Desktop.ViewModels">
+    <Border Background="#FF2B2B2D"
+            BorderBrush="#FF3D3D40"
+            BorderThickness="1"
+            CornerRadius="12"
+            Padding="0"
+            MinWidth="300"
+            MaxWidth="360">
+        <StackPanel>
+            <Grid Margin="16,14,16,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="40"
+                        Height="40"
+                        CornerRadius="10"
+                        Background="#FF023F7E">
+                    <TextBlock Text="{Binding ProfilePopupAvatarInitial}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="White" />
+                </Border>
+                <StackPanel Grid.Column="1"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ProfileCardDisplayName}"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="White"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding ProfilePopupSubtitle}"
+                               FontSize="11"
+                               Margin="0,2,0,0"
+                               Foreground="#FF9A9A9E"
+                               TextTrimming="CharacterEllipsis"
+                               TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ProfilePopupSubtitle}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+
+            <Border Height="1"
+                    Background="#FF3D3D40" />
+
+            <TextBlock Margin="16,12,16,6"
+                       FontSize="11"
+                       Foreground="#FF737477"
+                       Text="账号" />
+            <Grid Margin="16,0,16,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="112" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Foreground="#FF9A9A9E"
+                           FontSize="12"
+                           Text="用户编号" />
+                <TextBlock Grid.Column="1"
+                           Foreground="#FFE8E8E9"
+                           FontSize="12"
+                           Text="{Binding ProfileCardUserNumber}" />
+            </Grid>
+            <Grid Margin="16,0,16,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="112" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Foreground="#FF9A9A9E"
+                           FontSize="12"
+                           Text="累计在线分钟数" />
+                <TextBlock Grid.Column="1"
+                           Foreground="#FFE8E8E9"
+                           FontSize="12"
+                           Text="{Binding ProfileCardOnlineMinutes}" />
+            </Grid>
+
+            <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsProfilePopupForSelf}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Margin="16,4,16,6"
+                           FontSize="11"
+                           Foreground="#FF737477"
+                           Text="今日" />
+                <Grid Margin="16,0,16,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="112" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Foreground="#FF9A9A9E"
+                               FontSize="12"
+                               Text="活跃度" />
+                    <TextBlock Grid.Column="1"
+                               Foreground="#FFE8E8E9"
+                               FontSize="12"
+                               Text="{Binding ProfileCardTodayActivity}" />
+                </Grid>
+                <Grid Margin="16,0,16,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="112" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Foreground="#FF9A9A9E"
+                               FontSize="12"
+                               Text="签到" />
+                    <TextBlock Grid.Column="1"
+                               Foreground="#FFE8E8E9"
+                               FontSize="12"
+                               Text="{Binding ProfileCardCheckInStatus}" />
+                </Grid>
+            </StackPanel>
+
+            <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsProfilePopupForSelf}" Value="False">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Margin="16,4,16,6"
+                           FontSize="11"
+                           Foreground="#FF737477"
+                           Text="公开资料" />
+                <Grid Margin="16,0,16,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="112" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Foreground="#FF9A9A9E"
+                               FontSize="12"
+                               Text="身份" />
+                    <TextBlock Grid.Column="1"
+                               Foreground="#FFE8E8E9"
+                               FontSize="12"
+                               Text="{Binding ProfileCardCheckInStatus}"
+                               TextWrapping="Wrap" />
+                </Grid>
+            </StackPanel>
+
+            <TextBlock Margin="16,4,16,6"
+                       FontSize="11"
+                       Foreground="#FF737477"
+                       Text="资产" />
+            <Grid Margin="16,0,16,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="112" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Foreground="#FF9A9A9E"
+                           FontSize="12"
+                           Text="积分" />
+                <TextBlock Grid.Column="1"
+                           Foreground="#FFE8E8E9"
+                           FontSize="12"
+                           Text="{Binding ProfileCardPoints}" />
+            </Grid>
+            <Grid Margin="16,0,16,14">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsProfilePopupForSelf}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="112" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Foreground="#FF9A9A9E"
+                           FontSize="12"
+                           Text="游园币" />
+                <TextBlock Grid.Column="1"
+                           Foreground="#FFE8E8E9"
+                           FontSize="12"
+                           Text="{Binding ProfileCardParkCoins}" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>

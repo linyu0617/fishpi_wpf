@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>FishPi.Desktop</RootNamespace>
+    <ApplicationIcon>Common\Image\icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Common\Image\icon.ico" />
+    <Resource Include="Common\Image\down.png" />
+    <Resource Include="Common\Image\Edit.png" />
+    <Resource Include="Common\Image\Hide.png" />
+    <Resource Include="Common\Image\Show.png" />
+    <Resource Include="Common\Image\Nav\*.png" />
+    <Resource Include="Common\Image\Session\*.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>

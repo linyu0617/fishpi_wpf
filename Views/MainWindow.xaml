@@ -1,0 +1,1456 @@
+<Window x:Class="FishPi.Desktop.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:helpers="clr-namespace:FishPi.Desktop.Helpers"
+        xmlns:viewModels="clr-namespace:FishPi.Desktop.ViewModels"
+        xmlns:controls="clr-namespace:FishPi.Desktop.Views.Controls"
+        mc:Ignorable="d"
+        Title="{Binding WindowTitle}"
+        Height="720"
+        Width="1180"
+        MinHeight="520"
+        MinWidth="960"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="{StaticResource Brush.ShellBackground}"
+        Foreground="#FFE8E8E9"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        d:DataContext="{d:DesignInstance viewModels:MainViewModel}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="35"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0"
+                      CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="ChromeIconButton" TargetType="Button">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#FF8E8E93" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2C2C2E" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TopBarSearchCapsule" TargetType="Border">
+            <Setter Property="Background" Value="#24FFFFFF" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="16,7" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#45FFFFFF" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="WindowChromeIconButton"
+               TargetType="Button"
+               BasedOn="{StaticResource ChromeIconButton}">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+
+        <Style x:Key="NavRailButton" TargetType="Button">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                Padding="8,0"
+                                MinHeight="36">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="NavRailIcon" TargetType="Image">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+        </Style>
+
+        <Style x:Key="NavProfileHeaderButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                Padding="0">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#18FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ProfilePopupCard" TargetType="Border">
+            <Setter Property="MinWidth" Value="280" />
+            <Setter Property="MaxWidth" Value="320" />
+            <Setter Property="Background" Value="{StaticResource Brush.ModuleSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.PanelBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#99000000"
+                                      BlurRadius="18"
+                                      ShadowDepth="2"
+                                      Opacity="0.32" />
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ProfilePopupSectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{StaticResource Brush.SubtleText}" />
+            <Setter Property="Margin" Value="16,12,16,0" />
+        </Style>
+
+        <Style x:Key="ProfilePopupLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource Brush.SubtleText}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="ProfilePopupValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="#FFE8E8E9" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <Style x:Key="ProfilePopupLine" TargetType="Border">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Margin" Value="16,0" />
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.PanelBorder}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+        </Style>
+
+        <Style x:Key="ProfilePopupLineLast" TargetType="Border" BasedOn="{StaticResource ProfilePopupLine}">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Margin" Value="16,0,16,4" />
+        </Style>
+
+        <Style x:Key="ProfilePopupIconButton" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2C2C2E" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ProfilePopupEditBox" TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource Brush.InputBackground}" />
+            <Setter Property="Foreground" Value="#FFE8E8E9" />
+            <Setter Property="CaretBrush" Value="White" />
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.InputBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+
+        <Style x:Key="ProfilePopupTextButton" TargetType="Button">
+            <Setter Property="MinWidth" Value="52" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="NavRailEntryButton" TargetType="Button" BasedOn="{StaticResource NavRailButton}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="Background" Value="#33FFFFFF" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ChatComposerFrame" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Brush.ModuleSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.InputBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+
+        <Style x:Key="ChatComposerBox" TargetType="TextBox">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#FFE8E8E9" />
+            <Setter Property="CaretBrush" Value="White" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4,8" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        </Style>
+
+        <Style x:Key="SendPillButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource Brush.Primary}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="20,8" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FloatingModuleChrome" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Brush.ModuleSurface}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="SnapsToDevicePixels" Value="False" />
+            <Setter Property="UseLayoutRounding" Value="True" />
+        </Style>
+
+        <Style x:Key="SessionGroupHeaderButton" TargetType="Button">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Margin" Value="4,2,4,0" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#18FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SessionListShortcutIconButton" TargetType="Button">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2C2C2E" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SessionListToolbarIconButton" TargetType="Button">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2C2C2E" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SessionListContextMenu" TargetType="ContextMenu">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HasDropShadow" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Background="#FF25262B"
+                                BorderBrush="{StaticResource Brush.PanelBorder}"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="6,5"
+                                SnapsToDevicePixels="True">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="18"
+                                                  Opacity="0.42"
+                                                  ShadowDepth="2"
+                                                  Color="#FF000000" />
+                            </Border.Effect>
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SessionListContextMenuItem" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="#FFE8E8E9" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="MinWidth" Value="172" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Bd"
+                                Background="Transparent"
+                                CornerRadius="7"
+                                Padding="14,9"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter ContentSource="Header"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF35363C" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="#FF5C5C60" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SessionListEntryButton" TargetType="Button">
+            <Setter Property="Margin" Value="8,2,8,2" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.SessionItemHover}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.SessionItemSelected}" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FloatingModuleList"
+               TargetType="Border"
+               BasedOn="{StaticResource FloatingModuleChrome}">
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+
+        <Style x:Key="FloatingModuleDetail"
+               TargetType="Border"
+               BasedOn="{StaticResource FloatingModuleChrome}">
+            <Setter Property="CornerRadius" Value="14" />
+        </Style>
+
+        <Style x:Key="ChatScrollThumbStyle" TargetType="Thumb">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border x:Name="ThumbBd"
+                                MinHeight="28"
+                                CornerRadius="4"
+                                Background="{StaticResource Brush.ChatScrollThumb}" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ThumbBd"
+                                        Property="Background"
+                                        Value="{StaticResource Brush.ChatScrollThumbHover}" />
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="ThumbBd"
+                                        Property="Background"
+                                        Value="{StaticResource Brush.ChatScrollThumbHover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ChatVerticalScrollBar" TargetType="ScrollBar">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Width="{TemplateBinding Width}"
+                              Background="Transparent">
+                            <Track x:Name="PART_Track"
+                                   IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand"
+                                                  Opacity="0"
+                                                  IsHitTestVisible="False" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource ChatScrollThumbStyle}" />
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand"
+                                                  Opacity="0"
+                                                  IsHitTestVisible="False" />
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="MessageListBox" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="16,12,4,12" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBox">
+                        <ScrollViewer x:Name="ScrollHost"
+                                      Focusable="False"
+                                      Padding="0"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto"
+                                      CanContentScroll="False">
+                            <ScrollViewer.Resources>
+                                <Style TargetType="ScrollBar"
+                                       BasedOn="{StaticResource ChatVerticalScrollBar}" />
+                            </ScrollViewer.Resources>
+                            <ItemsPresenter Margin="{TemplateBinding Padding}"
+                                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="Padding" Value="0,2" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                      SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Background="{StaticResource Brush.ShellBackground}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="136" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="35" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶栏：与左侧导航同属渐变壳层 -->
+        <Border Grid.Row="0"
+                Grid.ColumnSpan="2"
+                Background="{StaticResource Brush.TopBarBackground}"
+                VerticalAlignment="Stretch">
+            <Grid Margin="12,0,8,0"
+                  VerticalAlignment="Center">
+                <Border Style="{StaticResource TopBarSearchCapsule}"
+                        Width="560"
+                        MaxWidth="620"
+                        Margin="0,1,0,0"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Panel.ZIndex="0">
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE721;"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="14"
+                                   Foreground="#FFB0B0B5"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="搜索或提问（Ctrl + Shift + F）"
+                                   Margin="10,0,0,0"
+                                   FontSize="13"
+                                   Foreground="#FFB0B0B5"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Orientation="Horizontal"
+                            Margin="0,1,0,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Panel.ZIndex="1">
+                    <Button Style="{StaticResource WindowChromeIconButton}"
+                            Content="&#xE921;"
+                            ToolTip="最小化"
+                            Click="MinimizeButton_Click" />
+                    <Button x:Name="MaximizeButton"
+                            Style="{StaticResource WindowChromeIconButton}"
+                            Content="&#xE922;"
+                            ToolTip="最大化"
+                            Click="MaximizeButton_Click" />
+                    <Button Style="{StaticResource WindowChromeIconButton}"
+                            Content="&#xE8BB;"
+                            ToolTip="关闭"
+                            Click="CloseButton_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 左侧导航（渐变底上，非模块） -->
+        <Grid Grid.Row="1"
+              Grid.Column="0"
+              Margin="6,8,4,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Button x:Name="NavProfileHeader"
+                    Grid.Row="0"
+                    Style="{StaticResource NavProfileHeaderButton}"
+                    Margin="4,0,0,12"
+                    Command="{Binding ToggleUserProfilePopupCommand}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0"
+                            Width="36"
+                            Height="36"
+                            CornerRadius="10"
+                            VerticalAlignment="Center"
+                            Background="#FF023F7E">
+                        <TextBlock Text="{Binding NavAvatarInitial}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="White" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1"
+                                Margin="10,0,4,0"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="{Binding NavProfileName}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="White"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding NavProfileOrg}"
+                                   FontSize="11"
+                                   Margin="0,2,0,0"
+                                   Foreground="White"
+                                   Opacity="0.92"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+
+            <Popup PlacementTarget="{Binding ElementName=NavProfileHeader}"
+                   IsOpen="{Binding IsUserProfilePopupOpen, Mode=TwoWay}"
+                   Placement="Right"
+                   StaysOpen="{Binding IsProfileLocalEditMode}"
+                   AllowsTransparency="True"
+                   HorizontalOffset="10"
+                   VerticalOffset="-6"
+                   PopupAnimation="Fade">
+                <Border Style="{StaticResource ProfilePopupCard}">
+                    <StackPanel>
+                        <Grid Margin="16,14,16,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0"
+                                    Width="40"
+                                    Height="40"
+                                    CornerRadius="10"
+                                    VerticalAlignment="Top"
+                                    Background="#FF023F7E">
+                                <TextBlock Text="{Binding NavAvatarInitial}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="White" />
+                            </Border>
+
+                            <Grid Grid.Column="1"
+                                  Margin="12,0,6,0"
+                                  VerticalAlignment="Center">
+                                <StackPanel x:Name="ProfilePopupViewPanel">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsProfileLocalEditMode}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="{Binding NavProfileName}"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               Foreground="White"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding NavProfileOrg}"
+                                               FontSize="11"
+                                               Margin="0,2,0,0"
+                                               Foreground="{StaticResource Brush.SubtleText}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock FontSize="11"
+                                               Margin="0,2,0,0"
+                                               Foreground="{StaticResource Brush.SubtleText}"
+                                               TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Text>
+                                            <Binding Path="NavProfilePhoneTail"
+                                                     StringFormat="手机尾号 {0}" />
+                                        </TextBlock.Text>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding NavProfilePhoneTail}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+
+                                <StackPanel x:Name="ProfilePopupEditPanel">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsProfileLocalEditMode}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="登录名"
+                                               FontSize="11"
+                                               Foreground="{StaticResource Brush.SubtleText}" />
+                                    <TextBox Style="{StaticResource ProfilePopupEditBox}"
+                                             MinWidth="160"
+                                             Text="{Binding ProfileEditDisplayName, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="企业名称"
+                                               FontSize="11"
+                                               Margin="0,6,0,0"
+                                               Foreground="{StaticResource Brush.SubtleText}" />
+                                    <TextBox Style="{StaticResource ProfilePopupEditBox}"
+                                             MinWidth="160"
+                                             Text="{Binding ProfileEditOrgName, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="手机尾号"
+                                               FontSize="11"
+                                               Margin="0,6,0,0"
+                                               Foreground="{StaticResource Brush.SubtleText}" />
+                                    <TextBox Style="{StaticResource ProfilePopupEditBox}"
+                                             MinWidth="160"
+                                             MaxLength="4"
+                                             Text="{Binding ProfileEditPhoneTail, UpdateSourceTrigger=PropertyChanged}" />
+                                    <StackPanel Orientation="Horizontal"
+                                                HorizontalAlignment="Right"
+                                                Margin="0,10,0,0">
+                                        <Button Style="{StaticResource ProfilePopupTextButton}"
+                                                Background="#FF2C2C2E"
+                                                Foreground="#FFE8E8E9"
+                                                Margin="0,0,8,0"
+                                                Command="{Binding CancelProfileLocalEditCommand}"
+                                                Content="取消" />
+                                        <Button Style="{StaticResource ProfilePopupTextButton}"
+                                                Background="{StaticResource Brush.Primary}"
+                                                Command="{Binding SaveProfileLocalEditCommand}"
+                                                Content="保存" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+
+                            <Button Grid.Column="2"
+                                    ToolTip="编辑"
+                                    Command="{Binding BeginProfileLocalEditCommand}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ProfilePopupIconButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsProfileLocalEditMode}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <Image Width="14"
+                                       Height="14"
+                                       Source="/Common/Image/Edit.png"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Button>
+                        </Grid>
+
+                        <Border Height="1"
+                                Background="{StaticResource Brush.PanelBorder}" />
+
+                        <TextBlock Style="{StaticResource ProfilePopupSectionTitle}"
+                                   Text="账号" />
+                        <Border Style="{StaticResource ProfilePopupLine}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="112" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource ProfilePopupLabel}"
+                                           Text="用户编号" />
+                                <TextBlock Grid.Column="1"
+                                           Style="{StaticResource ProfilePopupValue}"
+                                           Text="{Binding ProfileCardUserNumber}" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource ProfilePopupLine}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="112" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource ProfilePopupLabel}"
+                                           Text="累计在线分钟数" />
+                                <TextBlock Grid.Column="1"
+                                           Style="{StaticResource ProfilePopupValue}"
+                                           Text="{Binding ProfileCardOnlineMinutes}" />
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource ProfilePopupSectionTitle}"
+                                   Text="今日" />
+                        <Border Style="{StaticResource ProfilePopupLine}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="112" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource ProfilePopupLabel}"
+                                           Text="活跃度" />
+                                <TextBlock Grid.Column="1"
+                                           Style="{StaticResource ProfilePopupValue}"
+                                           Text="{Binding ProfileCardTodayActivity}" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource ProfilePopupLine}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="112" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource ProfilePopupLabel}"
+                                           Text="签到" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding ProfileCardCheckInStatus}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock"
+                                               BasedOn="{StaticResource ProfilePopupValue}">
+                                            <Setter Property="Foreground" Value="{StaticResource Brush.SubtleText}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ProfileCardCheckInStatus}"
+                                                             Value="今日已签到">
+                                                    <Setter Property="Foreground" Value="#FF4CD964" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource ProfilePopupSectionTitle}"
+                                   Text="资产" />
+                        <Border Style="{StaticResource ProfilePopupLine}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="112" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource ProfilePopupLabel}"
+                                           Text="积分" />
+                                <TextBlock Grid.Column="1"
+                                           Style="{StaticResource ProfilePopupValue}"
+                                           Text="{Binding ProfileCardPoints}" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource ProfilePopupLineLast}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="112" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource ProfilePopupLabel}"
+                                           Text="游园币" />
+                                <TextBlock Grid.Column="1"
+                                           Style="{StaticResource ProfilePopupValue}"
+                                           Text="{Binding ProfileCardParkCoins}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Popup>
+
+            <ScrollViewer Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding NavItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource NavRailEntryButton}"
+                                    ToolTip="{Binding Label}"
+                                    Command="{Binding DataContext.SelectNavCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Style="{StaticResource NavRailIcon}"
+                                           Source="{Binding IconPackPath}" />
+                                    <TextBlock Text="{Binding Label}"
+                                               FontSize="14"
+                                               Margin="8,0,4,0"
+                                               VerticalAlignment="Center"
+                                               Foreground="White" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- 会话列表 + 聊天区：浮在渐变上的双模块 -->
+        <Grid Grid.Row="1"
+              Grid.Column="1"
+              Margin="4,5,8,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="254" />
+                <ColumnDefinition Width="7" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0"
+                    Style="{StaticResource FloatingModuleList}">
+                <Grid helpers:RoundedCornerClip.Radius="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0"
+                          Margin="12,14,12,6">
+                        <TextBlock Text="已开启聊天分组"
+                                   FontSize="13"
+                                   Foreground="#FF737477"
+                                   VerticalAlignment="Center" />
+                        <Button Style="{StaticResource SessionListToolbarIconButton}"
+                                HorizontalAlignment="Right"
+                                ToolTip="刷新"
+                                Command="{Binding CollapseSessionsAndClearChatPaneCommand}">
+                            <Image Width="15"
+                                   Height="15"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   Source="/Common/Image/Session/Refresh.png">
+                                <Image.OpacityMask>
+                                    <SolidColorBrush Color="#FF737477" />
+                                </Image.OpacityMask>
+                            </Image>
+                        </Button>
+                    </Grid>
+
+                    <Grid Grid.Row="1"
+                          Height="26"
+                          Margin="6,0,6,6">
+                        <StackPanel Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+                            <Button Style="{StaticResource SessionListShortcutIconButton}"
+                                    ToolTip="@">
+                                <Image Width="14"
+                                       Height="14"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Source="/Common/Image/Session/At.png" />
+                            </Button>
+                            <Button Style="{StaticResource SessionListShortcutIconButton}"
+                                    ToolTip="收藏">
+                                <Image Width="14"
+                                       Height="14"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Source="/Common/Image/Session/Favorite.png" />
+                            </Button>
+                            <Button Style="{StaticResource SessionListShortcutIconButton}"
+                                    ToolTip="历史记录">
+                                <Image Width="14"
+                                       Height="14"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Source="/Common/Image/Session/History.png" />
+                            </Button>
+                            <Button Style="{StaticResource SessionListShortcutIconButton}"
+                                    ToolTip="红包">
+                                <Image Width="14"
+                                       Height="14"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Source="/Common/Image/Session/RedPacket.png" />
+                            </Button>
+                            <Button Style="{StaticResource SessionListShortcutIconButton}"
+                                    ToolTip="文件">
+                                <Image Width="14"
+                                       Height="14"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Source="/Common/Image/Session/File.png" />
+                            </Button>
+                        </StackPanel>
+                        <Button Style="{StaticResource SessionListShortcutIconButton}"
+                                HorizontalAlignment="Right"
+                                ToolTip="更多">
+                            <Image Width="14"
+                                   Height="14"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   Source="/Common/Image/Session/More.png" />
+                        </Button>
+                    </Grid>
+
+                    <Border Grid.Row="2"
+                            Height="1"
+                            Margin="12,0,12,0"
+                            Background="#FF737477" />
+
+                    <ScrollViewer Grid.Row="3"
+                                  VerticalScrollBarVisibility="Auto"
+                                  Padding="0,14,0,8">
+                        <ItemsControl ItemsSource="{Binding SessionGroups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type viewModels:SessionListGroupViewModel}">
+                                    <StackPanel Margin="0,0,0,6">
+                                        <Button Style="{StaticResource SessionGroupHeaderButton}"
+                                                Command="{Binding ToggleExpandedCommand}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="White"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1"
+                                                           FontFamily="Segoe MDL2 Assets"
+                                                           FontSize="11"
+                                                           Margin="8,0,0,0"
+                                                           Foreground="{StaticResource Brush.SubtleText}"
+                                                           VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="&#xE76C;" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                                    <Setter Property="Text" Value="&#xE70D;" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
+                                        </Button>
+
+                                        <TextBlock Text="暂无会话"
+                                                   FontSize="12"
+                                                   Margin="12,4,0,6"
+                                                   Foreground="#FF5C5C60">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ShowEmptyPlaceholder}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+
+                                        <ItemsControl ItemsSource="{Binding Items}">
+                                            <ItemsControl.Style>
+                                                <Style TargetType="ItemsControl">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ItemsControl.Style>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type viewModels:SessionListItemViewModel}">
+                                                    <Button Style="{StaticResource SessionListEntryButton}"
+                                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            Command="{Binding DataContext.SelectSessionItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}">
+                                                        <Button.ContextMenu>
+                                                            <ContextMenu Style="{StaticResource SessionListContextMenu}"
+                                                                         DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                                <MenuItem Style="{StaticResource SessionListContextMenuItem}"
+                                                                          Header="{Binding PinMenuLabel}"
+                                                                          Command="{Binding PlacementTarget.Tag.TogglePinSessionItemCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                          CommandParameter="{Binding}" />
+                                                                <MenuItem Style="{StaticResource SessionListContextMenuItem}"
+                                                                          Header="重命名"
+                                                                          Command="{Binding PlacementTarget.Tag.RenameSessionItemCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                          CommandParameter="{Binding}" />
+                                                            </ContextMenu>
+                                                        </Button.ContextMenu>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border Width="40"
+                                                                    Height="40"
+                                                                    CornerRadius="8"
+                                                                    Background="#FF023F7E">
+                                                                <TextBlock Text="{Binding AvatarText}"
+                                                                           HorizontalAlignment="Center"
+                                                                           VerticalAlignment="Center"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="White" />
+                                                            </Border>
+                                                            <StackPanel Grid.Column="1"
+                                                                        Margin="10,0,0,0"
+                                                                        VerticalAlignment="Center">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{Binding Title}"
+                                                                               FontSize="14"
+                                                                               FontWeight="SemiBold"
+                                                                               Foreground="White"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               Margin="0,0,8,0"
+                                                                               VerticalAlignment="Center" />
+                                                                    <TextBlock Grid.Column="1"
+                                                                               Text="{Binding LastMessageTimeText}"
+                                                                               FontSize="11"
+                                                                               Foreground="{StaticResource Brush.SubtleText}"
+                                                                               VerticalAlignment="Center"
+                                                                               TextWrapping="NoWrap">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding LastMessageTimeText}" Value="">
+                                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                </Grid>
+                                                                <TextBlock Text="{Binding Subtitle}"
+                                                                           FontSize="12"
+                                                                           Margin="0,4,0,0"
+                                                                           Foreground="{StaticResource Brush.SubtleText}"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2"
+                    Style="{StaticResource FloatingModuleDetail}">
+            <Grid helpers:RoundedCornerClip.Radius="14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsChatDetailEmpty}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+
+                <Border Grid.Row="0"
+                        Padding="16,12"
+                        BorderBrush="{StaticResource Brush.PanelBorder}"
+                        BorderThickness="0,0,0,1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0"
+                                Width="40"
+                                Height="40"
+                                CornerRadius="8"
+                                Background="#FF023F7E"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ChatHeaderAvatarText}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontWeight="SemiBold"
+                                       FontSize="13"
+                                       Foreground="White" />
+                        </Border>
+                        <StackPanel Grid.Column="1"
+                                    Margin="12,0,12,0"
+                                    VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="{Binding ChatHeaderLine}"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"
+                                           MaxWidth="360"
+                                           VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal"
+                                            Margin="8,0,0,0"
+                                            VerticalAlignment="Center">
+                                    <Image Width="16"
+                                           Height="16"
+                                           RenderOptions.BitmapScalingMode="HighQuality"
+                                           Source="/Common/Image/Session/OnlineUsers.png"
+                                           Opacity="0.72" />
+                                    <TextBlock Text="{Binding ChatOnlineVisibleCount}"
+                                               Margin="5,0,0,0"
+                                               FontSize="13"
+                                               Foreground="{StaticResource Brush.SubtleText}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock Text="{Binding ChatTopicLine}"
+                                       Margin="0,4,0,0"
+                                       FontSize="12"
+                                       Foreground="{StaticResource Brush.SubtleText}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    Content="&#xE717;"
+                                    ToolTip="通话" />
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    Content="&#xE8F1;"
+                                    ToolTip="文件" />
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    Content="&#xE721;"
+                                    ToolTip="搜索" />
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    Content="&#xE713;"
+                                    ToolTip="设置" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="1"
+                      Background="{StaticResource Brush.ModuleSurface}"
+                      ClipToBounds="True">
+                    <controls:ChatAntiTheftWatermark DisplayName="{Binding NavProfileName}"
+                                                     PhoneTail="{Binding NavProfilePhoneTail}" />
+                    <ListBox x:Name="MessagesListBox"
+                             Style="{StaticResource MessageListBox}"
+                             Background="Transparent"
+                             ItemsSource="{Binding Messages}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <controls:ChatMessageBubble />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Popup x:Name="ChatAuthorProfilePopup"
+                           Placement="Right"
+                           AllowsTransparency="True"
+                           StaysOpen="False"
+                           PopupAnimation="Fade"
+                           IsOpen="{Binding IsChatAuthorProfileOpen, Mode=TwoWay}">
+                        <controls:ChatUserProfileCard DataContext="{Binding ElementName=MessagesListBox, Path=DataContext}" />
+                    </Popup>
+                </Grid>
+
+                <Border Grid.Row="2"
+                        BorderBrush="{StaticResource Brush.PanelBorder}"
+                        BorderThickness="0,1,0,0"
+                        Padding="12,10,16,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0"
+                                    Orientation="Horizontal"
+                                    Margin="0,0,0,8">
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    Width="32"
+                                    Height="32"
+                                    FontSize="14"
+                                    Content="&#xE76E;"
+                                    ToolTip="表情" />
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    Width="32"
+                                    Height="32"
+                                    FontSize="14"
+                                    Content="&#xE723;"
+                                    ToolTip="图片" />
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    Width="32"
+                                    Height="32"
+                                    FontSize="14"
+                                    Content="&#xE8E5;"
+                                    ToolTip="文件" />
+                        </StackPanel>
+
+                        <Border x:Name="ComposerBorder"
+                                Grid.Row="1"
+                                Style="{StaticResource ChatComposerFrame}"
+                                MinHeight="72"
+                                MaxHeight="160">
+                            <TextBox x:Name="ComposerTextBox"
+                                     Style="{StaticResource ChatComposerBox}"
+                                     Text="{Binding DraftMessage, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsSending, Converter={StaticResource InverseBool}}"
+                                     PreviewKeyDown="ComposerTextBox_PreviewKeyDown" />
+                        </Border>
+
+                        <TextBlock Grid.Row="2"
+                                   Text="{Binding ChatStatusLine}"
+                                   FontSize="11"
+                                   Foreground="#FF737477"
+                                   TextWrapping="Wrap"
+                                   Margin="0,8,0,0"
+                                   MinHeight="16">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ChatStatusLine}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <Grid Grid.Row="3"
+                              Margin="0,10,0,0">
+                            <TextBlock Text="Enter 发送"
+                                       FontSize="11"
+                                       Foreground="#FF5C5C5E"
+                                       VerticalAlignment="Center" />
+                            <Button Style="{StaticResource SendPillButton}"
+                                    HorizontalAlignment="Right"
+                                    Content="发送"
+                                    Command="{Binding SendMessageCommand}" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

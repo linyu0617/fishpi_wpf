@@ -1,0 +1,39 @@
+using FishPi.Desktop.Models.Auth;
+using FishPi.Desktop.Options;
+using FishPi.Desktop.Services.Api;
+using FishPi.Desktop.Services.Auth;
+using FishPi.Desktop.Services.Chat;
+using FishPi.Desktop.Services.Media;
+using FishPi.Desktop.Services.Http;
+using FishPi.Desktop.Services.User;
+using FishPi.Desktop.ViewModels;
+using FishPi.Desktop.Views;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FishPi.Desktop.Infrastructure;
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddFishPiDesktop(this IServiceCollection services)
+    {
+        services.AddSingleton(new FishPiOptions());
+
+        services.AddSingleton<AuthSession>();
+        services.AddSingleton<CookieSessionStore>();
+        services.AddSingleton<FishPiHttpClientFactory>();
+        services.AddSingleton<IFishPiAuthService, FishPiAuthService>();
+        services.AddSingleton<AccessTokenCoordinator>();
+        services.AddSingleton<FishPiApiClient>();
+        services.AddSingleton<IFishPiChatService, FishPiChatService>();
+        services.AddSingleton<IFishPiUserService, FishPiUserService>();
+        services.AddSingleton<ChatImageLoader>();
+
+        services.AddSingleton<MainViewModel>();
+        services.AddSingleton<MainWindow>();
+
+        services.AddTransient<LoginViewModel>();
+        services.AddTransient<LoginWindow>();
+
+        return services;
+    }
+}

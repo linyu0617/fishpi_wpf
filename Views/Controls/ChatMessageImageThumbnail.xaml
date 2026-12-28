@@ -1,0 +1,45 @@
+<UserControl x:Class="FishPi.Desktop.Views.Controls.ChatMessageImageThumbnail"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Cursor="Hand">
+    <Button Background="Transparent"
+            BorderThickness="0"
+            Padding="0"
+            Margin="0,4,0,4"
+            HorizontalAlignment="Left"
+            FocusVisualStyle="{x:Null}"
+            Click="ThumbnailButton_Click">
+        <Border Background="#FF1A1B20"
+                BorderBrush="#FF2E2F35"
+                BorderThickness="1"
+                CornerRadius="8"
+                ClipToBounds="True"
+                MaxWidth="280"
+                MaxHeight="220">
+            <Grid>
+                <Image x:Name="ThumbnailImage"
+                       Stretch="Uniform"
+                       MaxWidth="280"
+                       MaxHeight="220"
+                       RenderOptions.BitmapScalingMode="HighQuality" />
+                <Border x:Name="LoadingOverlay"
+                        Background="#66000000">
+                    <TextBlock Text="加载中…"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="#FFE8E8E9" />
+                </Border>
+                <Border x:Name="FailedOverlay"
+                        Background="#FF1A1B20"
+                        Visibility="Collapsed">
+                    <TextBlock Text="图片加载失败"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="#FF737477" />
+                </Border>
+            </Grid>
+        </Border>
+    </Button>
+</UserControl>

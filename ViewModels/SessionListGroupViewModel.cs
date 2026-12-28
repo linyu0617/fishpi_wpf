@@ -1,0 +1,28 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace FishPi.Desktop.ViewModels;
+
+public partial class SessionListGroupViewModel : ObservableObject
+{
+    public SessionListGroupViewModel(string title, bool isExpanded = true)
+    {
+        Title = title;
+        _isExpanded = isExpanded;
+    }
+
+    public string Title { get; }
+
+    public ObservableCollection<SessionListItemViewModel> Items { get; } = new();
+
+    [ObservableProperty]
+    private bool _isExpanded;
+
+    public bool ShowEmptyPlaceholder => IsExpanded && Items.Count == 0;
+
+    partial void OnIsExpandedChanged(bool value) => OnPropertyChanged(nameof(ShowEmptyPlaceholder));
+
+    [RelayCommand]
+    private void ToggleExpanded() => IsExpanded = !IsExpanded;
+}

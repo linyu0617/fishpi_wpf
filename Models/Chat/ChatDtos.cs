@@ -1,0 +1,131 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using FishPi.Desktop.Helpers;
+
+namespace FishPi.Desktop.Models.Chat;
+
+public sealed class ChatTopicData
+{
+    [JsonPropertyName("text")]
+    public string? Text { get; init; }
+}
+
+public sealed class ChatMessagesData
+{
+    [JsonPropertyName("list")]
+    public List<ChatMessageDto>? List { get; init; }
+
+    [JsonPropertyName("items")]
+    public List<ChatMessageDto>? Items { get; init; }
+
+    [JsonPropertyName("hasMore")]
+    public bool HasMore { get; init; }
+
+    [JsonPropertyName("nextBefore")]
+    public string? NextBefore { get; init; }
+
+    public IReadOnlyList<ChatMessageDto> EffectiveMessages =>
+        (IReadOnlyList<ChatMessageDto>)(List ?? Items ?? new List<ChatMessageDto>());
+}
+
+public sealed class ChatMessageDto
+{
+    [JsonPropertyName("id")]
+    [JsonConverter(typeof(FlexibleStringJsonConverter))]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("createdAt")]
+    [JsonConverter(typeof(FlexibleUnixMsJsonConverter))]
+    public long CreatedAt { get; init; }
+
+    [JsonPropertyName("type")]
+    public string? Type { get; init; }
+
+    /// <summary>正文：可能是字符串，也可能是红包/音乐等 JSON 对象。</summary>
+    [JsonPropertyName("content")]
+    public JsonElement Content { get; init; }
+
+    [JsonPropertyName("contentHtml")]
+    public string? ContentHtml { get; init; }
+
+    [JsonPropertyName("card")]
+    public JsonElement Card { get; init; }
+
+    /// <summary>小尾巴快照，通常为 <c>{"text":"..."}</c>。</summary>
+    [JsonPropertyName("tail")]
+    public JsonElement Tail { get; init; }
+
+    [JsonPropertyName("client")]
+    public string? Client { get; init; }
+
+    [JsonPropertyName("replyMessageId")]
+    public string? ReplyMessageId { get; init; }
+
+    [JsonPropertyName("replyToMessageId")]
+    public string? ReplyToMessageId { get; init; }
+
+    public string? EffectiveReplyMessageId => ReplyMessageId ?? ReplyToMessageId;
+
+    /// <summary>引用快照（结构因版本而异，解析失败时忽略）。</summary>
+    [JsonPropertyName("reply")]
+    public JsonElement Reply { get; init; }
+
+    [JsonPropertyName("replyTo")]
+    public JsonElement ReplyTo { get; init; }
+
+    [JsonPropertyName("quotedMessage")]
+    public JsonElement QuotedMessage { get; init; }
+
+    [JsonPropertyName("author")]
+    [JsonConverter(typeof(FlexibleChatAuthorJsonConverter))]
+    public ChatAuthorDto? Author { get; init; }
+}
+
+public sealed class ChatAuthorDto
+{
+    [JsonPropertyName("userName")]
+    public string? UserName { get; init; }
+
+    [JsonPropertyName("userNickname")]
+    public string? UserNickname { get; init; }
+
+    [JsonPropertyName("nickname")]
+    public string? Nickname { get; init; }
+
+    [JsonPropertyName("displayName")]
+    public string? DisplayName { get; init; }
+}
+
+public sealed class ChatOnlineUsersData
+{
+    [JsonPropertyName("list")]
+    public List<ChatUserBriefDto>? List { get; init; }
+
+    [JsonPropertyName("pagination")]
+    public ChatPaginationDto? Pagination { get; init; }
+}
+
+public sealed class ChatUserBriefDto
+{
+    [JsonPropertyName("userName")]
+    public string? UserName { get; init; }
+}
+
+public sealed class ChatPaginationDto
+{
+    [JsonPropertyName("total")]
+    public int Total { get; init; }
+}
+
+public sealed class ChatRoomSnapshot
+{
+    public string? TopicText { get; init; }
+
+    public int OnlineVisibleTotal { get; init; }
+
+    public IReadOnlyList<ChatMessageDto> Messages { get; init; } = Array.Empty<ChatMessageDto>();
+
+    public bool HasMoreMessages { get; init; }
+
+    public string? LoadError { get; init; }
+}

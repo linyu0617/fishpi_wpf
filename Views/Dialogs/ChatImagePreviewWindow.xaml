@@ -1,0 +1,30 @@
+<Window x:Class="FishPi.Desktop.Views.Dialogs.ChatImagePreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="#E6000000"
+        AllowsTransparency="True"
+        ShowInTaskbar="False"
+        KeyDown="Window_KeyDown"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      Padding="24">
+            <Image x:Name="PreviewImage"
+                   Stretch="Uniform"
+                   MaxWidth="1200"
+                   MaxHeight="900"
+                   Cursor="Hand"
+                   RenderOptions.BitmapScalingMode="HighQuality" />
+        </ScrollViewer>
+        <TextBlock Text="点击空白处或按 Esc 关闭"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Bottom"
+                   Margin="0,0,0,16"
+                   FontSize="12"
+                   Foreground="#B0FFFFFF" />
+    </Grid>
+</Window>
