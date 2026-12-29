@@ -11,6 +11,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Resources\vditor-emoji-aliases.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Common\Image\icon.ico" />
     <Resource Include="Common\Image\down.png" />
     <Resource Include="Common\Image\Edit.png" />
@@ -18,9 +22,12 @@
     <Resource Include="Common\Image\Show.png" />
     <Resource Include="Common\Image\Nav\*.png" />
     <Resource Include="Common\Image\Session\*.png" />
+    <Resource Include="Common\Image\Chat\*.png" />
+    <Resource Include="Common\Image\ShortcutFeatures\*.png" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.0" />

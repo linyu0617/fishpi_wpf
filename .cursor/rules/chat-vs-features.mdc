@@ -1,0 +1,29 @@
+---
+description: 聊天模块与功能模块分流——共用聊天气泡 UI，业务逻辑必须分离
+alwaysApply: true
+---
+
+# 聊天模块 vs 功能模块
+
+## 划分
+
+| 模块 | 侧栏分组 | 会话键 | 数据与轮询 |
+|------|----------|--------|------------|
+| **聊天** | 群聊、单聊 | `fishpi:hall`、`fishpi:dm:{peerId}` | 大厅/私信 API；`_chatPollCts`；可发消息 |
+| **功能** | 功能 | `fishpi:notice:{channelKind}` | 通知 API；`_notificationPollCts`；无输入框 |
+
+二者可共用 `MainWindow` 消息区、`ChatMessageBubble`、`Messages` 集合，但**不要**在聊天专用路径里写通知逻辑，也不要在功能路径里写发送/大厅轮询。
+
+## 代码约定
+
+1. **分类入口**：用 `SessionModuleResolver.Resolve(sessionKey)` 或 `MainViewModel` 上的 `ActiveSessionModule` / `IsChatModule` / `IsFeatureModule`，不要仅用「不是通知」推断聊天。
+2. **聊天-only**：发送、`PollActiveChatMessagesAsync`、@ 提及、大厅话题/在线、`IFishPiPrivateMessageService` 加载私信、`ChatMessagePresentation` / `PrivateMessagePresentation`。
+3. **功能-only**：`NotificationChannelDefinition`、`FishPiNotificationService`、`NotificationPresentation`、侧栏未读角标 `SyncNotificationChannelsAsync`、频道增量 `PollActiveNotificationChannelAsync`；通知项 VM 使用 `MessageBubbleKind.Feature`（独立头像、不连发合并）。
+4. **新增能力**：先明确属于哪一模块；若两边都要，拆成两个方法或策略，避免在一个 `if/else` 里堆满例外。
+5. **`IsNotificationSession`**：与 **功能模块** 同义，保留给既有绑定；新代码优先写 `IsFeatureModule`。
+
+## 文件归属（参考）
+
+- 聊天：`Services/Messages/`、`Helpers/ChatMessage*.cs`、`Helpers/PrivateMessage*.cs`
+- 功能：`Services/Notifications/`、`Helpers/Notification*.cs`
+- 协调选型：`MainViewModel` 在 `SelectSession` / `LoadActiveSessionAsync` / 双轮询处按 `SessionModule` 分支

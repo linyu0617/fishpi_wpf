@@ -5,6 +5,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Resources/Theme/Brushes.xaml" />
+                <ResourceDictionary Source="Resources/Theme/ChatScrollBar.xaml" />
                 <ResourceDictionary Source="Resources/Converters/BooleanConverters.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

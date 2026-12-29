@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using FishPi.Desktop.Helpers;
 using FishPi.Desktop.Services.Media;
 using FishPi.Desktop.Views.Dialogs;
 
@@ -7,6 +8,7 @@ namespace FishPi.Desktop.Views.Controls;
 
 public partial class ChatMessageImageThumbnail : UserControl
 {
+    private GifImageAnimator? _gifAnimator;
     public static readonly DependencyProperty ImageUrlProperty =
         DependencyProperty.Register(
             nameof(ImageUrl),
@@ -24,16 +26,22 @@ public partial class ChatMessageImageThumbnail : UserControl
     {
         InitializeComponent();
         Loaded += (_, _) => _ = LoadThumbnailAsync();
+        Unloaded += (_, _) => ClearImagePresentation();
     }
 
-    private static void OnImageUrlChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-        _ = ((ChatMessageImageThumbnail)d).LoadThumbnailAsync();
+    private static void OnImageUrlChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is ChatMessageImageThumbnail control && control.IsLoaded)
+        {
+            _ = control.LoadThumbnailAsync();
+        }
+    }
 
     private async Task LoadThumbnailAsync()
     {
         LoadingOverlay.Visibility = Visibility.Visible;
         FailedOverlay.Visibility = Visibility.Collapsed;
-        ThumbnailImage.Source = null;
+        ClearImagePresentation();
 
         var loader = ChatImageLoader.Current;
         if (loader is null || string.IsNullOrWhiteSpace(ImageUrl))
@@ -43,8 +51,22 @@ public partial class ChatMessageImageThumbnail : UserControl
             return;
         }
 
-        var bitmap = await loader.GetThumbnailAsync(ImageUrl).ConfigureAwait(true);
+        var bytes = await loader.GetImageBytesAsync(ImageUrl).ConfigureAwait(true);
         LoadingOverlay.Visibility = Visibility.Collapsed;
+        if (bytes is null)
+        {
+            FailedOverlay.Visibility = Visibility.Visible;
+            return;
+        }
+
+        if (GifImageAnimator.IsGif(bytes))
+        {
+            _gifAnimator = new GifImageAnimator(ThumbnailImage);
+            _gifAnimator.Start(bytes);
+            return;
+        }
+
+        var bitmap = ChatImageLoader.CreateBitmapFromBytes(bytes, 320);
         if (bitmap is null)
         {
             FailedOverlay.Visibility = Visibility.Visible;
@@ -52,6 +74,13 @@ public partial class ChatMessageImageThumbnail : UserControl
         }
 
         ThumbnailImage.Source = bitmap;
+    }
+
+    private void ClearImagePresentation()
+    {
+        _gifAnimator?.Dispose();
+        _gifAnimator = null;
+        ThumbnailImage.Source = null;
     }
 
     private void ThumbnailButton_Click(object sender, RoutedEventArgs e)

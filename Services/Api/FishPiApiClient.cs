@@ -75,8 +75,11 @@ public sealed class FishPiApiClient
 
         if (!response.IsSuccessStatusCode)
         {
+            var (businessCode, _) = TryReadApiErrorCode(content);
             return FishPiApiCallResult<T>.Fail(
-                FishPiApiErrorFormatter.FormatHttpLoginFailure<T>(response.StatusCode, content));
+                FishPiApiErrorFormatter.FormatHttpLoginFailure<T>(response.StatusCode, content),
+                businessCode,
+                (int)response.StatusCode);
         }
 
         FishPiApiResponse<T>? envelope;
@@ -114,7 +117,10 @@ public sealed class FishPiApiClient
         }
 
         var detail = FishPiApiErrorFormatter.FormatHttpLoginFailure<T>(HttpStatusCode.OK, content, envelope);
-        return FishPiApiCallResult<T>.Fail(string.IsNullOrWhiteSpace(envelope?.Msg) ? detail : envelope!.Msg!);
+        return FishPiApiCallResult<T>.Fail(
+            string.IsNullOrWhiteSpace(envelope?.Msg) ? detail : envelope!.Msg!,
+            envelope?.CodeAsString,
+            (int)response.StatusCode);
     }
 
     public async Task<FishPiApiCallResult<T>> PostJsonAsync<T>(
@@ -178,6 +184,55 @@ public sealed class FishPiApiClient
         var message = !string.IsNullOrWhiteSpace(envelope?.Msg) ? envelope.Msg! : detail;
 
         return FishPiApiCallResult<T>.Fail(message, code, (int)response.StatusCode);
+    }
+
+    public Task<FishPiApiCallResult<T>> PostJsonEmptyAsync<T>(
+        string relativePath,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default)
+        where T : class =>
+        PostJsonAsync<T>(
+            relativePath,
+            EmptyJsonObject.Instance,
+            idempotencyKey,
+            cancellationToken);
+
+    private static (string? Code, string? Msg) TryReadApiErrorCode(string content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return (null, null);
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(content);
+            var root = doc.RootElement;
+            string? code = null;
+            string? msg = null;
+            if (root.TryGetProperty("code", out var codeEl))
+            {
+                code = codeEl.ValueKind == JsonValueKind.String
+                    ? codeEl.GetString()
+                    : codeEl.ToString();
+            }
+
+            if (root.TryGetProperty("msg", out var msgEl))
+            {
+                msg = msgEl.GetString();
+            }
+
+            return (code, msg);
+        }
+        catch (JsonException)
+        {
+            return (null, null);
+        }
+    }
+
+    private sealed class EmptyJsonObject
+    {
+        public static readonly EmptyJsonObject Instance = new();
     }
 }
 

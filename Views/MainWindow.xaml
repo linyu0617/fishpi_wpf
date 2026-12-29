@@ -16,6 +16,7 @@
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="CanResize"
+        ShowInTaskbar="True"
         Background="{StaticResource Brush.ShellBackground}"
         Foreground="#FFE8E8E9"
         FontFamily="Microsoft YaHei UI, Segoe UI"
@@ -57,6 +58,13 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style x:Key="ChatHeaderMonochromeIcon" TargetType="Rectangle">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Fill" Value="#FFBEBEC0" />
+            <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
         </Style>
 
         <Style x:Key="TopBarSearchCapsule" TargetType="Border">
@@ -277,7 +285,7 @@
             <Setter Property="Background" Value="{StaticResource Brush.ModuleSurface}" />
             <Setter Property="BorderBrush" Value="{StaticResource Brush.InputBorder}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="CornerRadius" Value="18" />
         </Style>
 
         <Style x:Key="ChatComposerBox" TargetType="TextBox">
@@ -291,28 +299,218 @@
             <Setter Property="AcceptsReturn" Value="True" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            <Style.Resources>
+                <Style TargetType="ScrollBar"
+                       BasedOn="{StaticResource ChatVerticalScrollBar}" />
+            </Style.Resources>
         </Style>
 
-        <Style x:Key="SendPillButton" TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource Brush.Primary}" />
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Padding" Value="20,8" />
+        <Style x:Key="ComposerSendChrome" TargetType="Border">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="#FF202226" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasComposerText}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource Brush.Primary}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSending}" Value="True">
+                    <Setter Property="Opacity" Value="0.65" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ComposerToolbarMonochromeIcon" TargetType="Rectangle">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Fill" Value="#FF8E8E93" />
+            <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+        </Style>
+
+        <Style x:Key="ComposerToolbarIconButton" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,2,0" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="6"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2C2C2E" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF242528" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ComposerToolbarGlyphButton" TargetType="Button" BasedOn="{StaticResource ComposerToolbarIconButton}">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="#FF8E8E93" />
+        </Style>
+
+        <Style x:Key="ComposerEmojiPickButton" TargetType="Button">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2E2F34" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ComposerSendPartButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ComposerQuickFeaturePillButton" TargetType="Button">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Padding" Value="8,0,10,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                MinHeight="26"
+                                Background="#FF232428"
+                                BorderBrush="#FF34353A"
+                                BorderThickness="1"
+                                CornerRadius="13"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2E2F34" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF434449" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF1E1F23" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="ComposerQuickFeaturePillTemplate"
+                      DataType="{x:Type viewModels:ComposerFeatureItemViewModel}">
+            <Button Style="{StaticResource ComposerQuickFeaturePillButton}"
+                    ToolTip="{Binding Title}"
+                    Command="{Binding DataContext.SendShortcutFeatureCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding}">
+                <StackPanel Orientation="Horizontal">
+                    <Rectangle Width="16"
+                               Height="16"
+                               Margin="0,0,5,0"
+                               Fill="#FFBEBEC0"
+                               RenderOptions.BitmapScalingMode="HighQuality">
+                        <Rectangle.OpacityMask>
+                            <ImageBrush ImageSource="{Binding IconSource}"
+                                        RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                    <TextBlock Text="{Binding Title}"
+                               FontSize="12"
+                               Foreground="#FFBEBEC0"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
+        <Style x:Key="ComposerCircleIconButton" TargetType="Button">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Width="26"
+                                Height="26"
+                                Background="#FF232428"
+                                BorderBrush="#FF34353A"
+                                BorderThickness="1"
+                                CornerRadius="13">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2E2F34" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF434449" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF1E1F23" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -513,65 +711,21 @@
             <Setter Property="CornerRadius" Value="14" />
         </Style>
 
-        <Style x:Key="ChatScrollThumbStyle" TargetType="Thumb">
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Thumb">
-                        <Border x:Name="ThumbBd"
-                                MinHeight="28"
-                                CornerRadius="4"
-                                Background="{StaticResource Brush.ChatScrollThumb}" />
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ThumbBd"
-                                        Property="Background"
-                                        Value="{StaticResource Brush.ChatScrollThumbHover}" />
-                            </Trigger>
-                            <Trigger Property="IsDragging" Value="True">
-                                <Setter TargetName="ThumbBd"
-                                        Property="Background"
-                                        Value="{StaticResource Brush.ChatScrollThumbHover}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="ChatVerticalScrollBar" TargetType="ScrollBar">
-            <Setter Property="Width" Value="10" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ScrollBar">
-                        <Grid Width="{TemplateBinding Width}"
-                              Background="Transparent">
-                            <Track x:Name="PART_Track"
-                                   IsDirectionReversed="True">
-                                <Track.DecreaseRepeatButton>
-                                    <RepeatButton Command="ScrollBar.PageUpCommand"
-                                                  Opacity="0"
-                                                  IsHitTestVisible="False" />
-                                </Track.DecreaseRepeatButton>
-                                <Track.Thumb>
-                                    <Thumb Style="{StaticResource ChatScrollThumbStyle}" />
-                                </Track.Thumb>
-                                <Track.IncreaseRepeatButton>
-                                    <RepeatButton Command="ScrollBar.PageDownCommand"
-                                                  Opacity="0"
-                                                  IsHitTestVisible="False" />
-                                </Track.IncreaseRepeatButton>
-                            </Track>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <DataTemplate x:Key="ChatMessageBubbleDataTemplate">
+            <controls:ChatMessageBubble />
+        </DataTemplate>
+        <DataTemplate x:Key="FeatureNotificationMessageBubbleDataTemplate">
+            <controls:FeatureNotificationMessageBubble />
+        </DataTemplate>
+        <controls:MessageBubbleTemplateSelector x:Key="MessageBubbleTemplateSelector"
+                                                ChatTemplate="{StaticResource ChatMessageBubbleDataTemplate}"
+                                                FeatureTemplate="{StaticResource FeatureNotificationMessageBubbleDataTemplate}" />
 
         <Style x:Key="MessageListBox" TargetType="ListBox">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="16,12,4,12" />
+            <Setter Property="Padding" Value="16,12,4,6" />
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="False" />
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
             <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
             <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
@@ -1102,12 +1256,18 @@
 
                     <ScrollViewer Grid.Row="3"
                                   VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
                                   Padding="0,14,0,8">
+                        <ScrollViewer.Resources>
+                            <Style TargetType="ScrollBar"
+                                   BasedOn="{StaticResource ChatVerticalScrollBar}" />
+                        </ScrollViewer.Resources>
                         <ItemsControl ItemsSource="{Binding SessionGroups}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type viewModels:SessionListGroupViewModel}">
                                     <StackPanel Margin="0,0,0,6">
                                         <Button Style="{StaticResource SessionGroupHeaderButton}"
+                                                Margin="0,0,0,2"
                                                 Command="{Binding ToggleExpandedCommand}">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
@@ -1190,16 +1350,76 @@
                                                                 <ColumnDefinition Width="Auto" />
                                                                 <ColumnDefinition Width="*" />
                                                             </Grid.ColumnDefinitions>
-                                                            <Border Width="40"
-                                                                    Height="40"
-                                                                    CornerRadius="8"
-                                                                    Background="#FF023F7E">
-                                                                <TextBlock Text="{Binding AvatarText}"
-                                                                           HorizontalAlignment="Center"
-                                                                           VerticalAlignment="Center"
-                                                                           FontWeight="SemiBold"
-                                                                           Foreground="White" />
-                                                            </Border>
+                                                            <Grid Width="40"
+                                                                  Height="40">
+                                                                <Border Width="40"
+                                                                        Height="40"
+                                                                        CornerRadius="8"
+                                                                        Background="{Binding AvatarBackground}">
+                                                                <Grid>
+                                                                    <TextBlock Text="{Binding AvatarText}"
+                                                                               HorizontalAlignment="Center"
+                                                                               VerticalAlignment="Center"
+                                                                               FontWeight="SemiBold"
+                                                                               Foreground="{Binding AvatarForeground}">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding UsesChannelAvatar}" Value="True">
+                                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                    <TextBlock Text="{Binding AvatarIconGlyph}"
+                                                                               FontFamily="Segoe MDL2 Assets"
+                                                                               FontSize="18"
+                                                                               HorizontalAlignment="Center"
+                                                                               VerticalAlignment="Center"
+                                                                               Foreground="{Binding AvatarForeground}">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding UsesChannelAvatar}" Value="True">
+                                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                </Grid>
+                                                                </Border>
+                                                                <Border MinWidth="18"
+                                                                        Height="18"
+                                                                        Padding="4,0"
+                                                                        CornerRadius="9"
+                                                                        HorizontalAlignment="Right"
+                                                                        VerticalAlignment="Top"
+                                                                        Margin="0,-5,-5,0"
+                                                                        Background="#FFE54545"
+                                                                        BorderBrush="#FF1A1A1D"
+                                                                        BorderThickness="1">
+                                                                    <Border.Style>
+                                                                        <Style TargetType="Border">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding ShowUnreadBadge}" Value="True">
+                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Border.Style>
+                                                                    <TextBlock Text="{Binding UnreadBadgeText}"
+                                                                               FontSize="10"
+                                                                               FontWeight="SemiBold"
+                                                                               Foreground="White"
+                                                                               HorizontalAlignment="Center"
+                                                                               VerticalAlignment="Center" />
+                                                                </Border>
+                                                            </Grid>
                                                             <StackPanel Grid.Column="1"
                                                                         Margin="10,0,0,0"
                                                                         VerticalAlignment="Center">
@@ -1271,8 +1491,9 @@
                     </Style>
                 </Grid.Style>
 
-                <Border Grid.Row="0"
-                        Padding="16,12"
+                <Border x:Name="ChatDetailHeaderBorder"
+                        Grid.Row="0"
+                        Padding="16,8"
                         BorderBrush="{StaticResource Brush.PanelBorder}"
                         BorderThickness="0,0,0,1">
                     <Grid>
@@ -1282,25 +1503,55 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Border Grid.Column="0"
-                                Width="40"
-                                Height="40"
+                                Width="36"
+                                Height="36"
                                 CornerRadius="8"
-                                Background="#FF023F7E"
+                                Background="{Binding ChatHeaderAvatarBackground}"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{Binding ChatHeaderAvatarText}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       FontWeight="SemiBold"
-                                       FontSize="13"
-                                       Foreground="White" />
+                            <Grid>
+                                <TextBlock Text="{Binding ChatHeaderAvatarText}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           FontWeight="SemiBold"
+                                           FontSize="12"
+                                           Foreground="White">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ChatHeaderUsesChannelAvatar}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding ChatHeaderAvatarGlyph}"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="17"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Foreground="White">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ChatHeaderUsesChannelAvatar}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
                         </Border>
                         <StackPanel Grid.Column="1"
-                                    Margin="12,0,12,0"
+                                    Margin="10,0,10,0"
                                     VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal"
                                         VerticalAlignment="Center">
                                 <TextBlock Text="{Binding ChatHeaderLine}"
-                                           FontSize="16"
+                                           FontSize="14"
                                            FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis"
                                            MaxWidth="360"
@@ -1308,39 +1559,111 @@
                                 <StackPanel Orientation="Horizontal"
                                             Margin="8,0,0,0"
                                             VerticalAlignment="Center">
-                                    <Image Width="16"
-                                           Height="16"
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsHallChatSession}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Image Width="14"
+                                           Height="14"
                                            RenderOptions.BitmapScalingMode="HighQuality"
                                            Source="/Common/Image/Session/OnlineUsers.png"
                                            Opacity="0.72" />
                                     <TextBlock Text="{Binding ChatOnlineVisibleCount}"
-                                               Margin="5,0,0,0"
-                                               FontSize="13"
+                                               Margin="4,0,0,0"
+                                               FontSize="12"
                                                Foreground="{StaticResource Brush.SubtleText}"
                                                VerticalAlignment="Center" />
                                 </StackPanel>
                             </StackPanel>
                             <TextBlock Text="{Binding ChatTopicLine}"
-                                       Margin="0,4,0,0"
-                                       FontSize="12"
+                                       Margin="0,2,0,0"
+                                       FontSize="11"
                                        Foreground="{StaticResource Brush.SubtleText}"
-                                       TextWrapping="Wrap" />
+                                       TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsHallChatSession}" Value="False">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
                         <StackPanel Grid.Column="2"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center">
                             <Button Style="{StaticResource ChromeIconButton}"
-                                    Content="&#xE717;"
-                                    ToolTip="通话" />
+                                    ToolTip="视频">
+                                <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush ImageSource="/Common/Image/Chat/Video.png"
+                                                    RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
+                            </Button>
                             <Button Style="{StaticResource ChromeIconButton}"
-                                    Content="&#xE8F1;"
-                                    ToolTip="文件" />
+                                    ToolTip="公告">
+                                <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush ImageSource="/Common/Image/Chat/Announcement.png"
+                                                    RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
+                            </Button>
                             <Button Style="{StaticResource ChromeIconButton}"
-                                    Content="&#xE721;"
-                                    ToolTip="搜索" />
+                                    ToolTip="文件">
+                                <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush ImageSource="/Common/Image/Chat/File.png"
+                                                    RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
+                            </Button>
                             <Button Style="{StaticResource ChromeIconButton}"
-                                    Content="&#xE713;"
-                                    ToolTip="设置" />
+                                    ToolTip="加好友">
+                                <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush ImageSource="/Common/Image/Chat/AddFriend.png"
+                                                    RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
+                            </Button>
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    ToolTip="搜索聊天记录">
+                                <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush ImageSource="/Common/Image/Chat/SearchHistory.png"
+                                                    RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
+                            </Button>
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    ToolTip="更多">
+                                <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush ImageSource="/Common/Image/Chat/More.png"
+                                                    RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
+                            </Button>
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    ToolTip="设置">
+                                <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush ImageSource="/Common/Image/Chat/Settings.png"
+                                                    RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
+                            </Button>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -1353,13 +1676,8 @@
                     <ListBox x:Name="MessagesListBox"
                              Style="{StaticResource MessageListBox}"
                              Background="Transparent"
-                             ItemsSource="{Binding Messages}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <controls:ChatMessageBubble />
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                             ItemsSource="{Binding Messages}"
+                             ItemTemplateSelector="{StaticResource MessageBubbleTemplateSelector}" />
                     <Popup x:Name="ChatAuthorProfilePopup"
                            Placement="Right"
                            AllowsTransparency="True"
@@ -1371,51 +1689,333 @@
                 </Grid>
 
                 <Border Grid.Row="2"
-                        BorderBrush="{StaticResource Brush.PanelBorder}"
-                        BorderThickness="0,1,0,0"
-                        Padding="12,10,16,14">
+                        Padding="12,3,16,12">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowChatComposer}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
                         <StackPanel Grid.Row="0"
                                     Orientation="Horizontal"
-                                    Margin="0,0,0,8">
-                            <Button Style="{StaticResource ChromeIconButton}"
-                                    Width="32"
-                                    Height="32"
-                                    FontSize="14"
-                                    Content="&#xE76E;"
-                                    ToolTip="表情" />
-                            <Button Style="{StaticResource ChromeIconButton}"
-                                    Width="32"
-                                    Height="32"
-                                    FontSize="14"
-                                    Content="&#xE723;"
-                                    ToolTip="图片" />
-                            <Button Style="{StaticResource ChromeIconButton}"
-                                    Width="32"
-                                    Height="32"
-                                    FontSize="14"
-                                    Content="&#xE8E5;"
-                                    ToolTip="文件" />
+                                    Margin="0,0,0,6">
+                            <ItemsControl ItemsSource="{Binding ComposerShortcutPanel.DisplayedFeatures}"
+                                          ItemTemplate="{StaticResource ComposerQuickFeaturePillTemplate}"
+                                          VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <Button x:Name="ComposerToolsButton"
+                                    Style="{StaticResource ComposerCircleIconButton}"
+                                    ToolTip="更多"
+                                    Click="ComposerToolsButton_Click">
+                                <Viewbox Width="11"
+                                         Height="7"
+                                         VerticalAlignment="Center"
+                                         HorizontalAlignment="Center">
+                                    <Canvas Width="11"
+                                            Height="7">
+                                        <Line X1="0"
+                                              Y1="0.5"
+                                              X2="11"
+                                              Y2="0.5"
+                                              Stroke="#FF8E8E93"
+                                              StrokeThickness="1"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round" />
+                                        <Line X1="0"
+                                              Y1="3.5"
+                                              X2="11"
+                                              Y2="3.5"
+                                              Stroke="#FF8E8E93"
+                                              StrokeThickness="1"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round" />
+                                        <Line X1="0"
+                                              Y1="6.5"
+                                              X2="11"
+                                              Y2="6.5"
+                                              Stroke="#FF8E8E93"
+                                              StrokeThickness="1"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Button>
                         </StackPanel>
 
-                        <Border x:Name="ComposerBorder"
-                                Grid.Row="1"
-                                Style="{StaticResource ChatComposerFrame}"
-                                MinHeight="72"
-                                MaxHeight="160">
-                            <TextBox x:Name="ComposerTextBox"
-                                     Style="{StaticResource ChatComposerBox}"
-                                     Text="{Binding DraftMessage, UpdateSourceTrigger=PropertyChanged}"
-                                     IsEnabled="{Binding IsSending, Converter={StaticResource InverseBool}}"
-                                     PreviewKeyDown="ComposerTextBox_PreviewKeyDown" />
-                        </Border>
+                        <Grid Grid.Row="1">
+                            <Border x:Name="ComposerBorder"
+                                    Style="{StaticResource ChatComposerFrame}"
+                                    Height="88"
+                                    MinHeight="64"
+                                    MaxHeight="240"
+                                    Padding="4,4,6,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Grid.Column="0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Border Grid.Row="0"
+                                                Margin="8,6,8,0"
+                                                Padding="6"
+                                                CornerRadius="8"
+                                                Background="#FF232428"
+                                                BorderBrush="#FF3A3B40"
+                                                BorderThickness="1">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasComposerAttachmentPreview}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="64"
+                                                        Height="48"
+                                                        CornerRadius="6"
+                                                        Background="#FF2A2B30"
+                                                        ClipToBounds="True">
+                                                    <Image Source="{Binding ComposerAttachmentPreview}"
+                                                           Stretch="Uniform"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1"
+                                                            Margin="10,0,8,0"
+                                                            VerticalAlignment="Center">
+                                                    <TextBlock Text="截图"
+                                                               FontSize="12"
+                                                               Foreground="#FFE5E5EA" />
+                                                    <TextBlock FontSize="11"
+                                                               Foreground="#FF8E8E93"
+                                                               Margin="0,2,0,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="上传完成后可随消息发送" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsComposerAttachmentUploading}" Value="True">
+                                                                        <Setter Property="Text" Value="正在上传…" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <Button Grid.Column="2"
+                                                        Width="24"
+                                                        Height="24"
+                                                        Padding="0"
+                                                        FontSize="11"
+                                                        Foreground="#FF8E8E93"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Content="✕"
+                                                        ToolTip="移除预览"
+                                                        VerticalAlignment="Top"
+                                                        Command="{Binding RemoveComposerAttachmentCommand}" />
+                                            </Grid>
+                                        </Border>
+                                        <Grid Grid.Row="1">
+                                            <TextBox x:Name="ComposerTextBox"
+                                                     Style="{StaticResource ChatComposerBox}"
+                                                     Text="{Binding DraftMessage, UpdateSourceTrigger=PropertyChanged}"
+                                                     IsReadOnly="{Binding IsSending}"
+                                                     VerticalAlignment="Stretch"
+                                                     TextChanged="ComposerTextBox_TextChanged"
+                                                     PreviewKeyDown="ComposerTextBox_PreviewKeyDown" />
+                                            <TextBlock Text="请输入消息"
+                                                       IsHitTestVisible="False"
+                                                       Margin="8,12,8,8"
+                                                       VerticalAlignment="Top"
+                                                       FontSize="14"
+                                                       Foreground="#FF6E6E73">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasComposerText}" Value="True">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding HasComposerAttachmentPreview}" Value="True">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Grid>
+                                        <StackPanel Grid.Row="2"
+                                                    Orientation="Horizontal"
+                                                    Margin="2,0,0,0">
+                                            <Button x:Name="ComposerEmojiButton"
+                                                    Style="{StaticResource ComposerToolbarGlyphButton}"
+                                                    ToolTip="表情"
+                                                    Content="&#xE76E;"
+                                                    Click="ComposerEmojiButton_Click" />
+                                            <Button x:Name="ComposerRedPacketButton"
+                                                    Style="{StaticResource ComposerToolbarIconButton}"
+                                                    ToolTip="红包"
+                                                    Visibility="Collapsed"
+                                                    Click="ComposerRedPacketButton_Click">
+                                                <Rectangle Style="{StaticResource ComposerToolbarMonochromeIcon}">
+                                                    <Rectangle.OpacityMask>
+                                                        <ImageBrush ImageSource="/Common/Image/Session/RedPacket.png"
+                                                                    RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    </Rectangle.OpacityMask>
+                                                </Rectangle>
+                                            </Button>
+                                            <Button x:Name="ComposerAtButton"
+                                                    Style="{StaticResource ComposerToolbarIconButton}"
+                                                    ToolTip="@"
+                                                    Click="ComposerAtButton_Click">
+                                                <Rectangle Style="{StaticResource ComposerToolbarMonochromeIcon}">
+                                                    <Rectangle.OpacityMask>
+                                                        <ImageBrush ImageSource="/Common/Image/Session/At.png"
+                                                                    RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    </Rectangle.OpacityMask>
+                                                </Rectangle>
+                                            </Button>
+                                            <Button x:Name="ComposerScreenshotButton"
+                                                    Style="{StaticResource ComposerToolbarIconButton}"
+                                                    ToolTip="截图"
+                                                    Click="ComposerScreenshotButton_Click">
+                                                <Rectangle Style="{StaticResource ComposerToolbarMonochromeIcon}">
+                                                    <Rectangle.OpacityMask>
+                                                        <ImageBrush ImageSource="/Common/Image/Chat/Screenshot.png"
+                                                                    RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    </Rectangle.OpacityMask>
+                                                </Rectangle>
+                                            </Button>
+                                        </StackPanel>
+                                        <Popup x:Name="ComposerEmojiPopup"
+                                               PlacementTarget="{Binding ElementName=ComposerEmojiButton}"
+                                               Placement="Top"
+                                               StaysOpen="False"
+                                               AllowsTransparency="True"
+                                               PopupAnimation="Fade">
+                                            <controls:ComposerEmojiPanelView x:Name="ComposerEmojiPanel"
+                                                                             DataContext="{Binding ComposerEmojiPanel}"
+                                                                             Margin="0,0,0,6" />
+                                        </Popup>
+                                        <Popup x:Name="ComposerMentionPopup"
+                                               PlacementTarget="{Binding ElementName=ComposerTextBox}"
+                                               Placement="Top"
+                                               StaysOpen="False"
+                                               AllowsTransparency="True"
+                                               PopupAnimation="Fade"
+                                               Closed="ComposerMentionPopup_Closed">
+                                            <controls:ComposerMentionPanelView x:Name="ComposerMentionPanel"
+                                                                               DataContext="{Binding ComposerMentionPanel}"
+                                                                               Margin="0,0,0,6" />
+                                        </Popup>
+                                    </Grid>
+                                    <Grid Grid.Column="1"
+                                          Margin="6,0,2,2"
+                                          VerticalAlignment="Bottom">
+                                        <Border Style="{StaticResource ComposerSendChrome}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="1" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0"
+                                                        Style="{StaticResource ComposerSendPartButton}"
+                                                        Padding="14,8,10,8"
+                                                        Focusable="False"
+                                                        Content="发送"
+                                                        Command="{Binding SendMessageCommand}" />
+                                                <Border Grid.Column="1"
+                                                        Background="#33FFFFFF"
+                                                        Margin="0,7" />
+                                                <Button x:Name="SendScheduleButton"
+                                                        Grid.Column="2"
+                                                        Style="{StaticResource ComposerSendPartButton}"
+                                                        Padding="9,8,10,8"
+                                                        Focusable="False"
+                                                        FontFamily="Segoe MDL2 Assets"
+                                                        FontSize="10"
+                                                        Content="&#xE70D;"
+                                                        ToolTip="更多发送选项"
+                                                        Click="SendScheduleButton_Click" />
+                                            </Grid>
+                                        </Border>
+                                        <Popup x:Name="SendSchedulePopup"
+                                               PlacementTarget="{Binding ElementName=SendScheduleButton}"
+                                               Placement="Top"
+                                               StaysOpen="False"
+                                               AllowsTransparency="True"
+                                               PopupAnimation="Fade">
+                                            <Border Background="#FF2A2B30"
+                                                    BorderBrush="#FF3A3B40"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="4"
+                                                    Margin="0,0,0,6">
+                                                <Button Style="{StaticResource ComposerSendPartButton}"
+                                                        Padding="14,8"
+                                                        HorizontalContentAlignment="Left"
+                                                        MinWidth="128"
+                                                        Content="定时发送"
+                                                        Command="{Binding ScheduleMessageCommand}"
+                                                        Click="SendScheduleMenuItem_Click" />
+                                            </Border>
+                                        </Popup>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                            <Border x:Name="ComposerResizeGrip"
+                                    Height="6"
+                                    VerticalAlignment="Top"
+                                    Background="Transparent"
+                                    Cursor="SizeNS"
+                                    Panel.ZIndex="1"
+                                    ToolTip="拖动调整输入框高度"
+                                    MouseLeftButtonDown="ComposerResizeGrip_MouseLeftButtonDown"
+                                    MouseMove="ComposerResizeGrip_MouseMove"
+                                    MouseLeftButtonUp="ComposerResizeGrip_MouseLeftButtonUp"
+                                    LostMouseCapture="ComposerResizeGrip_LostMouseCapture">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="#33FFFFFF" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                        </Grid>
 
                         <TextBlock Grid.Row="2"
                                    Text="{Binding ChatStatusLine}"
@@ -1435,21 +2035,80 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
+                    </Grid>
+                </Border>
 
-                        <Grid Grid.Row="3"
-                              Margin="0,10,0,0">
-                            <TextBlock Text="Enter 发送"
-                                       FontSize="11"
-                                       Foreground="#FF5C5C5E"
-                                       VerticalAlignment="Center" />
-                            <Button Style="{StaticResource SendPillButton}"
-                                    HorizontalAlignment="Right"
-                                    Content="发送"
-                                    Command="{Binding SendMessageCommand}" />
-                        </Grid>
+                <Border x:Name="ComposerToolsSidePanelBackdrop"
+                        Grid.RowSpan="3"
+                        Panel.ZIndex="5"
+                        Visibility="Collapsed"
+                        Background="#33000000"
+                        MouseLeftButtonDown="ComposerToolsSidePanelBackdrop_MouseLeftButtonDown" />
+
+                <Border x:Name="ComposerToolsSidePanel"
+                        Grid.RowSpan="3"
+                        Width="280"
+                        HorizontalAlignment="Right"
+                        Background="#FF1A1B20"
+                        BorderBrush="#FF2E2F35"
+                        BorderThickness="1,0,0,0"
+                        Panel.ZIndex="6"
+                        Visibility="Collapsed"
+                        ClipToBounds="True">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="ComposerToolsSidePanelTransform"
+                                            X="280" />
+                    </Border.RenderTransform>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0"
+                                Padding="16,8"
+                                MinHeight="{Binding ElementName=ChatDetailHeaderBorder, Path=ActualHeight}"
+                                BorderBrush="{StaticResource Brush.PanelBorder}"
+                                BorderThickness="0,0,0,1">
+                            <Grid>
+                                <TextBlock Text="快捷栏"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <Button Style="{StaticResource ChromeIconButton}"
+                                        Width="38"
+                                        Height="38"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        FontWeight="Bold"
+                                        Content="&#xE711;"
+                                        ToolTip="关闭"
+                                        Focusable="False"
+                                        Click="ComposerToolsSidePanelClose_Click" />
+                            </Grid>
+                        </Border>
+                        <controls:ComposerShortcutPanelView Grid.Row="1"
+                                                            DataContext="{Binding ComposerShortcutPanel}" />
                     </Grid>
                 </Border>
             </Grid>
+            </Border>
+
+            <Border Grid.ColumnSpan="3"
+                    Panel.ZIndex="30"
+                    Background="Transparent"
+                    helpers:RoundedCornerClip.Radius="14">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsUserGuideVisible}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <controls:UserGuideView DataContext="{Binding UserGuide}" />
             </Border>
         </Grid>
     </Grid>

@@ -12,6 +12,13 @@ public enum ChatMessageDisplayKind
     Music,
 }
 
+/// <summary>消息气泡所用表面：聊天模块与功能模块分流。</summary>
+public enum MessageBubbleKind
+{
+    Chat,
+    Feature,
+}
+
 public sealed class ChatMessageItemViewModel
 {
     public ChatMessageItemViewModel(
@@ -28,15 +35,27 @@ public sealed class ChatMessageItemViewModel
         string? replyPreview = null,
         string? clientTag = null,
         string? cardTitle = null,
-        string? cardDetail = null)
+        string? cardDetail = null,
+        string? messageTimeText = null,
+        MessageBubbleKind bubbleKind = MessageBubbleKind.Chat,
+        string? avatarBackground = null,
+        bool hideAvatarAndAuthorHeader = false,
+        string? featureBubbleFill = null,
+        string? featureBubbleForeground = null,
+        bool isPointLedger = false)
     {
         MessageId = messageId;
         CreatedAt = createdAt;
+        _messageTimeTextOverride = string.IsNullOrWhiteSpace(messageTimeText) ? null : messageTimeText.Trim();
         AuthorName = authorName;
         AuthorAccountKey = authorAccountKey;
         AuthorLoginName = authorLoginName;
         IsOutgoing = isOutgoing;
+        BubbleKind = bubbleKind;
         AvatarText = NavProfileDisplay.GetAvatarInitial(authorName);
+        AvatarBackground = string.IsNullOrWhiteSpace(avatarBackground)
+            ? ChatUiConstants.ChatAvatarBackground
+            : avatarBackground.Trim();
         Kind = kind;
         DisplayText = previewText;
         ReplyAuthor = replyAuthor;
@@ -44,8 +63,15 @@ public sealed class ChatMessageItemViewModel
         ClientTag = clientTag;
         CardTitle = cardTitle;
         CardDetail = cardDetail;
-        ShowAvatar = true;
-        ShowAuthorHeader = true;
+        IsPointLedger = isPointLedger;
+        ShowAvatar = !hideAvatarAndAuthorHeader;
+        ShowAuthorHeader = !hideAvatarAndAuthorHeader;
+        FeatureBubbleFill = string.IsNullOrWhiteSpace(featureBubbleFill)
+            ? ChatUiConstants.FeatureBubbleFillDefault
+            : featureBubbleFill.Trim();
+        FeatureBubbleForeground = string.IsNullOrWhiteSpace(featureBubbleForeground)
+            ? ChatUiConstants.FeatureBubbleForegroundDefault
+            : featureBubbleForeground.Trim();
 
         foreach (var segment in segments ?? Array.Empty<ChatMessageSegment>())
         {
@@ -72,6 +98,22 @@ public sealed class ChatMessageItemViewModel
 
     public string AvatarText { get; }
 
+    public MessageBubbleKind BubbleKind { get; }
+
+    /// <summary>功能模块：仿钉钉首字头像底色（按评论者账号稳定取色）。</summary>
+    public string AvatarBackground { get; }
+
+    public bool IsFeatureBubble => BubbleKind == MessageBubbleKind.Feature;
+
+    public bool IsPointLedger { get; }
+
+    public string FeatureBubbleFill { get; }
+
+    public string FeatureBubbleForeground { get; }
+
+    public bool ShowFeatureTimestampOnly =>
+        !ShowAuthorHeader && !string.IsNullOrWhiteSpace(MessageTimeText);
+
     public ChatMessageDisplayKind Kind { get; }
 
     /// <summary>会话列表预览等使用的单行摘要。</summary>
@@ -87,7 +129,10 @@ public sealed class ChatMessageItemViewModel
         ? "引用："
         : $"{ReplyAuthor}：";
 
-    public string MessageTimeText => SessionListTimeFormat.FormatLastMessageTime(CreatedAt);
+    private readonly string? _messageTimeTextOverride;
+
+    public string MessageTimeText =>
+        _messageTimeTextOverride ?? SessionListTimeFormat.FormatLastMessageTime(CreatedAt);
 
     public string? ClientTag { get; }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FishPi.Desktop.Helpers;
 
@@ -46,10 +47,40 @@ public partial class SessionListItemViewModel : ObservableObject
     [ObservableProperty]
     private string _lastMessageTimeText = string.Empty;
 
+    [ObservableProperty]
+    private int _unreadCount;
+
+    public bool ShowUnreadBadge => UnreadCount > 0;
+
+    public string UnreadBadgeText =>
+        UnreadCount > 99 ? "99+" : UnreadCount.ToString(CultureInfo.InvariantCulture);
+
     public string PinMenuLabel => IsPinned ? "取消置顶" : "置顶";
 
     [ObservableProperty]
     private string _avatarText;
+
+    [ObservableProperty]
+    private SessionListAvatarKind _avatarKind = SessionListAvatarKind.Initial;
+
+    [ObservableProperty]
+    private string _avatarBackground = "#FF023F7E";
+
+    [ObservableProperty]
+    private string _avatarIconGlyph = string.Empty;
+
+    [ObservableProperty]
+    private string _avatarForeground = "White";
+
+    public bool UsesChannelAvatar => AvatarKind == SessionListAvatarKind.ChannelIcon;
+
+    public void ApplyChannelAvatar(string iconGlyph, string background, string foreground = "White")
+    {
+        AvatarKind = SessionListAvatarKind.ChannelIcon;
+        AvatarIconGlyph = iconGlyph;
+        AvatarBackground = background;
+        AvatarForeground = foreground;
+    }
 
     public void ApplyCustomTitle(string? customTitle)
     {
@@ -65,6 +96,17 @@ public partial class SessionListItemViewModel : ObservableObject
 
     partial void OnIsPinnedChanged(bool value) => OnPropertyChanged(nameof(PinMenuLabel));
 
-    partial void OnTitleChanged(string value) =>
-        AvatarText = NavProfileDisplay.GetAvatarInitial(value);
+    partial void OnUnreadCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(ShowUnreadBadge));
+        OnPropertyChanged(nameof(UnreadBadgeText));
+    }
+
+    partial void OnTitleChanged(string value)
+    {
+        if (AvatarKind == SessionListAvatarKind.Initial)
+        {
+            AvatarText = NavProfileDisplay.GetAvatarInitial(value);
+        }
+    }
 }

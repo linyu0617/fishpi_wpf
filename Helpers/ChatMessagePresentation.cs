@@ -9,14 +9,16 @@ public static partial class ChatMessagePresentation
 {
     public static ChatMessageItemViewModel FromDto(
         ChatMessageDto message,
-        IEnumerable<string?>? currentIdentityKeys = null)
+        IEnumerable<string?>? currentIdentityKeys = null,
+        bool? forceIsOutgoing = null)
     {
         var id = message.Id ?? string.Empty;
         var createdAt = SessionListTimeFormat.FromApiCreatedAt(message.CreatedAt);
         var authorName = ResolveAuthorName(message.Author);
         var authorAccountKey = ChatMessageLayout.ResolveAuthorAccountKey(message.Author);
         var authorLoginName = ResolveAuthorLoginName(message.Author);
-        var isOutgoing = ChatMessageLayout.IsOutgoingMessage(message.Author, currentIdentityKeys);
+        var isOutgoing = forceIsOutgoing
+                         ?? ChatMessageLayout.IsOutgoingMessage(message.Author, currentIdentityKeys);
 
         var type = message.Type?.Trim().ToLowerInvariant() ?? "text";
 
@@ -287,6 +289,13 @@ public static partial class ChatMessagePresentation
 
         var s = text;
         s = ImageMarkdownRegex().Replace(s, "[图片]");
+        s = EmojiAliasRegex().Replace(s, static m =>
+        {
+            var alias = m.Groups[1].Value;
+            return EmojiAliasResolver.TryResolve(alias, out _, out var glyph) && !string.IsNullOrEmpty(glyph)
+                ? glyph
+                : m.Value;
+        });
         s = LinkMarkdownRegex().Replace(s, "$1");
         s = BoldMarkdownRegex().Replace(s, "$1");
         s = CodeMarkdownRegex().Replace(s, "$1");
@@ -313,12 +322,19 @@ public static partial class ChatMessagePresentation
             {
                 var alt = m.Groups["imgalt"].Value;
                 var url = m.Groups["imgurl"].Value;
-                list.Add(new ChatMessageSegment
+                if (ChatEmojiSegmentFactory.CreateInlineImageEmoji(alt, url) is { } inlineEmoji)
                 {
-                    Kind = ChatMessageSegmentKind.Image,
-                    Text = string.IsNullOrWhiteSpace(alt) ? "图片" : alt,
-                    NavigateUri = url,
-                });
+                    list.Add(inlineEmoji);
+                }
+                else
+                {
+                    list.Add(new ChatMessageSegment
+                    {
+                        Kind = ChatMessageSegmentKind.Image,
+                        Text = string.IsNullOrWhiteSpace(alt) ? "图片" : alt,
+                        NavigateUri = url,
+                    });
+                }
             }
             else if (m.Groups["mention"].Success)
             {
@@ -339,6 +355,18 @@ public static partial class ChatMessagePresentation
                     Text = string.IsNullOrWhiteSpace(label) ? url : label,
                     NavigateUri = url,
                 });
+            }
+            else if (m.Groups["emoji"].Success)
+            {
+                var alias = m.Groups["emojialias"].Value;
+                if (ChatEmojiSegmentFactory.CreateAliasSegment(alias) is { } segment)
+                {
+                    list.Add(segment);
+                }
+                else
+                {
+                    AppendPlain(list, m.Value);
+                }
             }
             else if (m.Groups["at"].Success)
             {
@@ -362,27 +390,8 @@ public static partial class ChatMessagePresentation
             : list;
     }
 
-    private static void AppendPlain(List<ChatMessageSegment> list, string chunk)
-    {
-        if (string.IsNullOrEmpty(chunk))
-        {
-            return;
-        }
-
-        var parts = chunk.Split('\n');
-        for (var i = 0; i < parts.Length; i++)
-        {
-            if (i > 0)
-            {
-                list.Add(new ChatMessageSegment { Kind = ChatMessageSegmentKind.Plain, Text = Environment.NewLine });
-            }
-
-            if (parts[i].Length > 0)
-            {
-                list.Add(new ChatMessageSegment { Kind = ChatMessageSegmentKind.Plain, Text = parts[i] });
-            }
-        }
-    }
+    private static void AppendPlain(List<ChatMessageSegment> list, string chunk) =>
+        ChatEmojiSegmentFactory.AppendPlainWithEmoji(list, chunk);
 
     [GeneratedRegex(@"!\[[^\]]*\]\([^)]+\)", RegexOptions.CultureInvariant)]
     private static partial Regex ImageMarkdownRegex();
@@ -397,9 +406,12 @@ public static partial class ChatMessagePresentation
     private static partial Regex CodeMarkdownRegex();
 
     [GeneratedRegex(
-        @"(?<image>!\[(?<imgalt>[^\]]*)\]\((?<imgurl>[^)]+)\))|(?<mention>@\[[^\]]+\]\([^)]+\))|(?<link>\[(?<linklabel>[^\]]+)\]\((?<linkurl>[^)]+)\))|(?<at>@[A-Za-z0-9_.\u4e00-\u9fff-]+)",
+        @"(?<image>!\[(?<imgalt>[^\]]*)\]\((?<imgurl>[^)]+)\))|(?<mention>@\[[^\]]+\]\([^)]+\))|(?<link>\[(?<linklabel>[^\]]+)\]\((?<linkurl>[^)]+)\))|(?<emoji>:(?<emojialias>[^:\s\x00-\x1f]{1,64}):)|(?<at>@[A-Za-z0-9_.\u4e00-\u9fff-]+)",
         RegexOptions.CultureInvariant)]
     private static partial Regex TokenRegex();
+
+    [GeneratedRegex(@":([^:\s\x00-\x1f]{1,64}):", RegexOptions.CultureInvariant)]
+    private static partial Regex EmojiAliasRegex();
 
     [GeneratedRegex(@"^@\[(?<label>[^\]]+)\]\([^)]*\)$", RegexOptions.CultureInvariant)]
     private static partial Regex MentionMarkdownTokenRegex();

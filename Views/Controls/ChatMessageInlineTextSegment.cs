@@ -30,6 +30,7 @@ public sealed class ChatMessageInlineTextSegment : TextBlock
         LineHeight = 22;
         Foreground = new SolidColorBrush(Color.FromRgb(0xE8, 0xE8, 0xE9));
         TextWrapping = TextWrapping.Wrap;
+        VerticalAlignment = VerticalAlignment.Center;
         Loaded += (_, _) => ApplySegment();
     }
 

@@ -3,8 +3,11 @@ using FishPi.Desktop.Options;
 using FishPi.Desktop.Services.Api;
 using FishPi.Desktop.Services.Auth;
 using FishPi.Desktop.Services.Chat;
+using FishPi.Desktop.Services.Emotion;
 using FishPi.Desktop.Services.Media;
 using FishPi.Desktop.Services.Http;
+using FishPi.Desktop.Services.Messages;
+using FishPi.Desktop.Services.Notifications;
 using FishPi.Desktop.Services.User;
 using FishPi.Desktop.ViewModels;
 using FishPi.Desktop.Views;
@@ -25,9 +28,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<AccessTokenCoordinator>();
         services.AddSingleton<FishPiApiClient>();
         services.AddSingleton<IFishPiChatService, FishPiChatService>();
+        services.AddSingleton<IFishPiPrivateMessageService, FishPiPrivateMessageService>();
+        services.AddSingleton<IFishPiNotificationService, FishPiNotificationService>();
         services.AddSingleton<IFishPiUserService, FishPiUserService>();
+        services.AddSingleton<IFishPiEmotionService, FishPiEmotionService>();
         services.AddSingleton<ChatImageLoader>();
+        services.AddSingleton<IFishPiUploadService, FishPiUploadService>();
 
+        services.AddSingleton<ComposerEmojiPanelViewModel>();
+        services.AddSingleton<ComposerMentionPanelViewModel>();
+        services.AddSingleton<ComposerShortcutPanelViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
 

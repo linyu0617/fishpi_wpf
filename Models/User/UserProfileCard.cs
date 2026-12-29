@@ -6,6 +6,9 @@ public sealed class UserProfileCard
 
     public string? LoginUserName { get; init; }
 
+    /// <summary>账号 ID，私信 peerId 对齐用。</summary>
+    public string? UserId { get; init; }
+
     public string? UserIntro { get; init; }
 
     public string? SocialSummary { get; init; }

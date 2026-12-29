@@ -69,10 +69,15 @@ public sealed class FishPiUserService : IFishPiUserService
 
         var parkCoins = await ResolveParkCoinsAsync(parkingResult, cancellationToken).ConfigureAwait(false);
 
+        var userId = !string.IsNullOrWhiteSpace(me.Id)
+            ? me.Id.Trim()
+            : string.IsNullOrWhiteSpace(me.OId) ? null : me.OId.Trim();
+
         return new UserProfileCard
         {
             DisplayName = name!,
             LoginUserName = string.IsNullOrWhiteSpace(me.UserName) ? null : me.UserName.Trim(),
+            UserId = userId,
             UserNumber = userNumber,
             OnlineMinutes = onlineMinutes,
             TodayActivity = todayActivity,
@@ -145,10 +150,15 @@ public sealed class FishPiUserService : IFishPiUserService
 
         var onlineHint = u.UserOnlineFlag == true ? "当前在线" : null;
 
+        var userId = !string.IsNullOrWhiteSpace(u.OId)
+            ? u.OId.Trim()
+            : string.IsNullOrWhiteSpace(u.Id) ? null : u.Id.Trim();
+
         return new UserProfileCard
         {
             DisplayName = display.Trim(),
             LoginUserName = string.IsNullOrWhiteSpace(u.UserName) ? key : u.UserName.Trim(),
+            UserId = userId,
             UserIntro = string.IsNullOrWhiteSpace(u.UserIntro) ? onlineHint : u.UserIntro.Trim(),
             SocialSummary = social,
             UserNumber = userNumber,

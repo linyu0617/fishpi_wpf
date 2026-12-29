@@ -1,0 +1,261 @@
+<UserControl x:Class="FishPi.Desktop.Views.Controls.ComposerEmojiPanelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModels="clr-namespace:FishPi.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:FishPi.Desktop.Views.Controls"
+             Width="704"
+             MinWidth="704"
+             MaxWidth="704"
+             MinHeight="240"
+             MaxHeight="280">
+    <UserControl.Resources>
+        <Style x:Key="EmojiCategoryButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6,5" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2E2F34" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="EmojiPickCellButton" TargetType="Button">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Margin" Value="1" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2E2F34" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="EmojiAliasCellTemplate"
+                      DataType="{x:Type viewModels:ComposerEmojiPickItemViewModel}">
+            <Button Style="{StaticResource EmojiPickCellButton}"
+                    Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}"
+                    ToolTip="{Binding DisplayName}">
+                <TextBlock Text="{Binding CellText}"
+                           FontSize="{Binding CellFontSize}"
+                           TextTrimming="CharacterEllipsis"
+                           TextAlignment="Center"
+                           MaxWidth="32"
+                           TextOptions.TextFormattingMode="Display">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="#FFE8E8E9" />
+                            <Setter Property="FontFamily" Value="Microsoft YaHei UI, Segoe UI" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsUnicodePreview}" Value="True">
+                                    <Setter Property="FontFamily" Value="Segoe UI Emoji, Segoe UI Symbol" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate x:Key="EmojiImageCellTemplate"
+                      DataType="{x:Type viewModels:ComposerEmojiPickItemViewModel}">
+            <Button Style="{StaticResource EmojiPickCellButton}"
+                    Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}"
+                    ToolTip="{Binding DisplayName}">
+                <controls:ChatInlineEmojiChip ImageUrl="{Binding ImageUrl}"
+                                              FallbackGlyph="{Binding CellText}"
+                                              Width="28"
+                                              Height="28" />
+            </Button>
+        </DataTemplate>
+
+        <viewModels:ComposerEmojiPickItemTemplateSelector x:Key="EmojiPickTemplateSelector"
+                                                           AliasTemplate="{StaticResource EmojiAliasCellTemplate}"
+                                                           ImageTemplate="{StaticResource EmojiImageCellTemplate}" />
+    </UserControl.Resources>
+
+    <Border Background="#FF2A2B30"
+            BorderBrush="#FF3A3B40"
+            BorderThickness="1"
+            CornerRadius="10">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="92" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0"
+                    Background="#FF232428"
+                    BorderBrush="#FF3A3B40"
+                    BorderThickness="0,0,1,0">
+                <DockPanel LastChildFill="True">
+                    <Button DockPanel.Dock="Bottom"
+                            Style="{StaticResource EmojiCategoryButton}"
+                            Content="更多分组"
+                            Margin="4,4,4,6"
+                            FontSize="11"
+                            Foreground="#FF8E8E93"
+                            Command="{Binding LoadMoreGroupsCommand}" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <ScrollViewer.Resources>
+                            <Style TargetType="ScrollBar"
+                                   BasedOn="{StaticResource ChatVerticalScrollBar}" />
+                        </ScrollViewer.Resources>
+                        <ItemsControl ItemsSource="{Binding Categories}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type viewModels:ComposerEmojiCategoryViewModel}">
+                                    <Button Style="{StaticResource EmojiCategoryButton}"
+                                            Content="{Binding Title}"
+                                            FontSize="12"
+                                            Foreground="#FF8E8E93"
+                                            Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Column="1"
+                  Margin="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="{Binding SelectionTitle}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="#FF8E8E93"
+                           Margin="0,0,0,6" />
+
+                <Grid Grid.Row="1">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Padding="0,0,2,0">
+                        <ScrollViewer.Resources>
+                            <Style TargetType="ScrollBar"
+                                   BasedOn="{StaticResource ChatVerticalScrollBar}" />
+                        </ScrollViewer.Resources>
+                        <!-- 36px 格 + Margin 1 → 每格 38px，15 列共 570px；弹窗加宽为竖条预留约 10px -->
+                        <ItemsControl ItemsSource="{Binding Items}"
+                                      Width="570"
+                                      HorizontalAlignment="Left"
+                                      ItemTemplateSelector="{StaticResource EmojiPickTemplateSelector}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="15" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <TextBlock Text="加载中…"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="#FF8E8E93"
+                               FontSize="12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsLoading}" Value="True" />
+                                            <Condition Binding="{Binding Items.Count}" Value="0" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <StackPanel HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsLoading}" Value="False" />
+                                            <Condition Binding="{Binding HasError}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="{Binding ErrorMessage}"
+                                   TextWrapping="Wrap"
+                                   Foreground="#FFFF8A80"
+                                   FontSize="12"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,6" />
+                        <Button Content="重试"
+                                Padding="12,4"
+                                Command="{Binding RetryCommand}" />
+                    </StackPanel>
+                </Grid>
+
+                <Button Grid.Row="2"
+                        Margin="0,6,0,0"
+                        HorizontalAlignment="Center"
+                        Padding="10,2"
+                        FontSize="11"
+                        Content="更多表情"
+                        Command="{Binding LoadMoreItemsCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CanLoadMoreItems}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

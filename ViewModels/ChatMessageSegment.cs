@@ -7,6 +7,7 @@ public enum ChatMessageSegmentKind
     Link,
     BreezemoonLink,
     Image,
+    Emoji,
 }
 
 public sealed class ChatMessageSegment

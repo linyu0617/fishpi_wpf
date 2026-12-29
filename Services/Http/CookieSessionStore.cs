@@ -208,6 +208,41 @@ public sealed class CookieSessionStore
         File.WriteAllText(_settingsFilePath, JsonSerializer.Serialize(settings));
     }
 
+    public LocalComposerShortcutLayout? LoadComposerShortcutLayout(string? accountUserName)
+    {
+        var accountKey = NormalizeAccountKey(accountUserName);
+        var settings = LoadSettings();
+        if (settings?.ComposerShortcutByAccount is null ||
+            !settings.ComposerShortcutByAccount.TryGetValue(accountKey, out var layout))
+        {
+            return null;
+        }
+
+        return layout;
+    }
+
+    public void SaveComposerShortcutLayout(string? accountUserName, LocalComposerShortcutLayout layout)
+    {
+        var accountKey = NormalizeAccountKey(accountUserName);
+        var settings = LoadSettings() ?? new UserSettings();
+        settings.ComposerShortcutByAccount ??=
+            new Dictionary<string, LocalComposerShortcutLayout>(StringComparer.OrdinalIgnoreCase);
+
+        if (layout.DisplayedFeatureIds.Count == 0)
+        {
+            settings.ComposerShortcutByAccount.Remove(accountKey);
+        }
+        else
+        {
+            settings.ComposerShortcutByAccount[accountKey] = new LocalComposerShortcutLayout
+            {
+                DisplayedFeatureIds = layout.DisplayedFeatureIds.ToList(),
+            };
+        }
+
+        File.WriteAllText(_settingsFilePath, JsonSerializer.Serialize(settings));
+    }
+
     public static string NormalizeAccountKey(string? accountUserName) =>
         string.IsNullOrWhiteSpace(accountUserName) ? "_" : accountUserName.Trim().ToLowerInvariant();
 
@@ -262,7 +297,14 @@ public sealed class CookieSessionStore
         public Dictionary<string, LocalNavProfileOverride>? NavProfileByAccount { get; set; }
 
         public Dictionary<string, Dictionary<string, LocalSessionListEntry>>? SessionListByAccount { get; set; }
+
+        public Dictionary<string, LocalComposerShortcutLayout>? ComposerShortcutByAccount { get; set; }
     }
+}
+
+public sealed class LocalComposerShortcutLayout
+{
+    public List<string> DisplayedFeatureIds { get; set; } = new();
 }
 
 public sealed class LocalSessionListEntry

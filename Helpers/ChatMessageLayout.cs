@@ -62,6 +62,22 @@ internal static class ChatMessageLayout
 
     public static void ApplyContinuationLayout(ChatMessageItemViewModel item, ChatMessageItemViewModel? previous)
     {
+        if (item.BubbleKind == MessageBubbleKind.Feature)
+        {
+            if (item.IsPointLedger)
+            {
+                item.ShowAvatar = false;
+                item.ShowAuthorHeader = false;
+            }
+            else
+            {
+                item.ShowAvatar = true;
+                item.ShowAuthorHeader = true;
+            }
+
+            return;
+        }
+
         if (previous is not null && CanGroupWith(previous, item))
         {
             item.ShowAvatar = false;

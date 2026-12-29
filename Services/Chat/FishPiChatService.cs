@@ -184,4 +184,58 @@ public sealed class FishPiChatService : IFishPiChatService
 
         return ChatSendResult.Fail(response.ErrorMessage ?? "发送失败。");
     }
+
+    public async Task<IReadOnlyList<ChatUserBriefDto>> GetOnlineUsersAsync(
+        CancellationToken cancellationToken = default)
+    {
+        const int pageSize = 50;
+        var merged = new Dictionary<string, ChatUserBriefDto>(StringComparer.Ordinal);
+
+        for (var page = 1; page <= 64; page++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var path = $"api/v3/chat/online-users?p={page}&size={pageSize}";
+            var response = await _api.GetAsync<ChatOnlineUsersData>(path, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccess)
+            {
+                if (merged.Count > 0)
+                {
+                    break;
+                }
+
+                throw new InvalidOperationException(response.ErrorMessage ?? "读取在线成员失败。");
+            }
+
+            var data = response.Data;
+            var list = data?.List;
+            if (list is null || list.Count == 0)
+            {
+                break;
+            }
+
+            foreach (var row in list)
+            {
+                var name = row.UserName?.Trim();
+                if (string.IsNullOrEmpty(name))
+                {
+                    continue;
+                }
+
+                var key = string.IsNullOrWhiteSpace(row.Id) ? name : row.Id;
+                merged[key] = row;
+            }
+
+            var pagination = data?.Pagination;
+            var pageCount = pagination?.PageCount ?? 0;
+            var hasMore = data?.HasMore ?? (pageCount > 0 && page < pageCount);
+            if (!hasMore)
+            {
+                break;
+            }
+        }
+
+        return merged.Values
+            .OrderBy(static u => u.UserName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
 }

@@ -16,4 +16,6 @@ public interface IFishPiChatService
         string content,
         string idempotencyKey,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ChatUserBriefDto>> GetOnlineUsersAsync(CancellationToken cancellationToken = default);
 }

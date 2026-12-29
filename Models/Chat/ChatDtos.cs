@@ -83,6 +83,14 @@ public sealed class ChatMessageDto
 
 public sealed class ChatAuthorDto
 {
+    [JsonPropertyName("id")]
+    [JsonConverter(typeof(FlexibleStringJsonConverter))]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("oId")]
+    [JsonConverter(typeof(FlexibleStringJsonConverter))]
+    public string? OId { get; init; }
+
     [JsonPropertyName("userName")]
     public string? UserName { get; init; }
 
@@ -103,18 +111,44 @@ public sealed class ChatOnlineUsersData
 
     [JsonPropertyName("pagination")]
     public ChatPaginationDto? Pagination { get; init; }
+
+    [JsonPropertyName("hasMore")]
+    public bool? HasMore { get; init; }
 }
 
 public sealed class ChatUserBriefDto
 {
+    [JsonPropertyName("id")]
+    [JsonConverter(typeof(FlexibleStringJsonConverter))]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("oId")]
+    [JsonConverter(typeof(FlexibleStringJsonConverter))]
+    public string? OId { get; init; }
+
     [JsonPropertyName("userName")]
     public string? UserName { get; init; }
+
+    [JsonPropertyName("userAvatarURL")]
+    public string? UserAvatarURL { get; init; }
+
+    [JsonPropertyName("userNickname")]
+    public string? UserNickname { get; init; }
 }
 
 public sealed class ChatPaginationDto
 {
+    [JsonPropertyName("p")]
+    public int Page { get; init; }
+
+    [JsonPropertyName("size")]
+    public int Size { get; init; }
+
     [JsonPropertyName("total")]
     public int Total { get; init; }
+
+    [JsonPropertyName("pageCount")]
+    public int PageCount { get; init; }
 }
 
 public sealed class ChatRoomSnapshot

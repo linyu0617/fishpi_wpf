@@ -5,10 +5,16 @@ using CommunityToolkit.Mvvm.Input;
 using FishPi.Desktop.Helpers;
 using FishPi.Desktop.Models.Auth;
 using FishPi.Desktop.Models.Chat;
+using FishPi.Desktop.Models.Messages;
 using FishPi.Desktop.Services.Auth;
 using FishPi.Desktop.Services.Chat;
+using FishPi.Desktop.Services.Messages;
+using FishPi.Desktop.Services.Notifications;
 using FishPi.Desktop.Services.Http;
+using FishPi.Desktop.Models.Notifications;
+using FishPi.Desktop.Services.Media;
 using FishPi.Desktop.Services.User;
+using System.Windows.Media;
 using FishPi.Desktop.Views.Dialogs;
 
 namespace FishPi.Desktop.ViewModels;
@@ -21,40 +27,81 @@ public partial class MainViewModel : ObservableObject
     private const string DefaultNavOrgName = "测试企业";
     private const string SessionGroupPinned = "置顶";
     private const string SessionGroupGroupChat = "群聊";
-    private const string HallSessionKey = "fishpi:hall";
+    private const string SessionGroupDirect = "单聊";
+    private const string SessionGroupFeatures = "功能";
+    private const string HallSessionKey = SessionModuleResolver.HallSessionKey;
     private const string HallSessionDefaultTitle = "摸鱼派 · 大厅";
 
     private const int InitialMessageCount = 40;
     private const int PollMessageBatchSize = 50;
     private const int MaxRetainedMessages = 300;
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan ChatPollInterval = TimeSpan.FromSeconds(1);
+
+    private static readonly TimeSpan NotificationPollInterval = TimeSpan.FromSeconds(5);
 
     private readonly IFishPiChatService _chatService;
+    private readonly IFishPiPrivateMessageService _privateMessageService;
+    private readonly IFishPiNotificationService _notificationService;
+    private readonly IFishPiUploadService _uploadService;
     private readonly IFishPiUserService _userService;
     private readonly AccessTokenCoordinator _accessTokenCoordinator;
     private readonly AuthSession _authSession;
     private readonly CookieSessionStore _cookieSessionStore;
     private string _defaultProfileName = "用户";
     private readonly HashSet<string> _messageIds = new(StringComparer.Ordinal);
-    private CancellationTokenSource? _pollCts;
+    private CancellationTokenSource? _chatPollCts;
+    private CancellationTokenSource? _notificationPollCts;
     private string? _newestMessageId;
     private string? _lastTopicText;
     private int _onlineVisibleTotal;
     private string? _pendingSendIdempotencyKey;
+    private readonly Dictionary<Guid, ScheduledChatMessage> _scheduledSends = new();
+    private readonly object _scheduledSendLock = new();
+    private CancellationTokenSource? _scheduledPollCts;
+    private CancellationTokenSource? _chatStatusClearCts;
+    private static readonly TimeSpan TransientChatStatusDuration = TimeSpan.FromSeconds(4);
     private SessionListItemViewModel _hallSessionItem = null!;
+    private string _activeSessionKey = HallSessionKey;
+    private string? _currentUserId;
+    private readonly Dictionary<string, SessionListItemViewModel> _dmSessionItems = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ChatUserBriefDto> _dmPeerProfiles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, SessionListItemViewModel> _notificationSessionItems = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset?> _notificationActivityAt = new(StringComparer.Ordinal);
+    private int _activeSessionLoadId;
+    private int _trackedDmUnreadTotal;
+    private int _trackedSystemUnread;
+    private int _previousDmUnreadForFlash;
+    private int _previousSystemUnreadForFlash;
+    private bool _attentionBaselineReady;
+    private bool _isMainWindowActive = true;
 
     public MainViewModel(
         AuthSession session,
         IFishPiChatService chatService,
+        IFishPiPrivateMessageService privateMessageService,
+        IFishPiNotificationService notificationService,
+        IFishPiUploadService uploadService,
         IFishPiUserService userService,
         AccessTokenCoordinator accessTokenCoordinator,
-        CookieSessionStore cookieSessionStore)
+        CookieSessionStore cookieSessionStore,
+        ComposerEmojiPanelViewModel composerEmojiPanel,
+        ComposerMentionPanelViewModel composerMentionPanel,
+        ComposerShortcutPanelViewModel composerShortcutPanel)
     {
         _chatService = chatService;
+        _privateMessageService = privateMessageService;
+        _notificationService = notificationService;
+        _uploadService = uploadService;
         _userService = userService;
         _accessTokenCoordinator = accessTokenCoordinator;
         _authSession = session;
         _cookieSessionStore = cookieSessionStore;
+        ComposerEmojiPanel = composerEmojiPanel;
+        ComposerMentionPanel = composerMentionPanel;
+        ComposerShortcutPanel = composerShortcutPanel;
+        ComposerShortcutPanel.BindShortcutSending(
+            () => !IsSending,
+            text => SendMessageCoreAsync(text, clearDraftOnSuccess: false));
         _defaultProfileName = string.IsNullOrWhiteSpace(session.DisplayUserName)
             ? "用户"
             : session.DisplayUserName.Trim();
@@ -68,6 +115,12 @@ public partial class MainViewModel : ObservableObject
         InitializeSessionList();
         ApplyLocalNavProfileDisplay();
     }
+
+    public ComposerEmojiPanelViewModel ComposerEmojiPanel { get; }
+
+    public ComposerMentionPanelViewModel ComposerMentionPanel { get; }
+
+    public ComposerShortcutPanelViewModel ComposerShortcutPanel { get; }
 
     public ObservableCollection<MainNavItemViewModel> NavItems { get; } = new();
 
@@ -111,6 +164,31 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private int _chatOnlineVisibleCount;
+
+    [ObservableProperty]
+    private bool _isHallChatSession = true;
+
+    [ObservableProperty]
+    private bool _isNotificationSession;
+
+    [ObservableProperty]
+    private SessionModule _activeSessionModule = SessionModule.Chat;
+
+    [ObservableProperty]
+    private bool _chatHeaderUsesChannelAvatar;
+
+    [ObservableProperty]
+    private string _chatHeaderAvatarBackground = ChatUiConstants.ChatAvatarBackground;
+
+    [ObservableProperty]
+    private string _chatHeaderAvatarGlyph = string.Empty;
+
+    /// <summary>聊天模块才显示输入区；功能模块共用消息列表但只读。</summary>
+    public bool ShowChatComposer => IsChatModule;
+
+    public bool IsChatModule => ActiveSessionModule == SessionModule.Chat;
+
+    public bool IsFeatureModule => ActiveSessionModule == SessionModule.Feature;
 
     [ObservableProperty]
     private string _chatStatusLine = string.Empty;
@@ -163,14 +241,153 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _profileCardParkCoins = string.Empty;
 
+    [ObservableProperty]
+    private string? _chatAuthorProfileLoginUserName;
+
+    [ObservableProperty]
+    private string? _chatAuthorProfilePeerId;
+
     public ObservableCollection<ChatMessageItemViewModel> Messages { get; } = new();
+
+    public UserGuideViewModel UserGuide { get; } = new();
+
+    [ObservableProperty]
+    private bool _isUserGuideVisible;
+
+    /// <summary>在输入框末尾插入 @用户名 时由主窗口处理光标与焦点。</summary>
+    public event Action<string>? RequestInsertComposerMention;
+
+    /// <summary>单聊或系统通知未读增加且窗口非前台时，请求任务栏闪烁。</summary>
+    public event Action? TaskbarAttentionRequested;
+
+    [ObservableProperty]
+    private int _taskbarAttentionUnreadCount;
+
+    public void NotifyMainWindowActivated() => _isMainWindowActive = true;
+
+    public void NotifyMainWindowDeactivated() => _isMainWindowActive = false;
+
+    public bool ShowChatAuthorProfileActionBar =>
+        IsChatAuthorProfileOpen && !IsProfilePopupForSelf;
+
+    public bool ShowMentionChatAuthorButton =>
+        ShowChatAuthorProfileActionBar
+        && IsHallChatSession
+        && !string.IsNullOrWhiteSpace(ChatAuthorProfileLoginUserName);
+
+    public bool ShowDirectMessageFromProfileButton =>
+        ShowChatAuthorProfileActionBar
+        && !string.IsNullOrWhiteSpace(ChatAuthorProfilePeerId);
+
+    public bool HasComposerText => !string.IsNullOrWhiteSpace(DraftMessage);
+
+    public bool HasComposerAttachmentPreview => ComposerAttachmentPreview is not null;
+
+    [ObservableProperty]
+    private ImageSource? _composerAttachmentPreview;
+
+    [ObservableProperty]
+    private bool _isComposerAttachmentUploading;
+
+    partial void OnComposerAttachmentPreviewChanged(ImageSource? value) =>
+        OnPropertyChanged(nameof(HasComposerAttachmentPreview));
 
     public void StopMessagePolling()
     {
-        _pollCts?.Cancel();
-        _pollCts?.Dispose();
-        _pollCts = null;
+        _chatPollCts?.Cancel();
+        _chatPollCts?.Dispose();
+        _chatPollCts = null;
+        _notificationPollCts?.Cancel();
+        _notificationPollCts?.Dispose();
+        _notificationPollCts = null;
+        _scheduledPollCts?.Cancel();
+        _scheduledPollCts?.Dispose();
+        _scheduledPollCts = null;
+        CancelChatStatusAutoClear();
         _accessTokenCoordinator.StopBackgroundRefresh();
+    }
+
+    public void ShowTransientStatus(string message) => SetTransientChatStatusLine(message);
+
+    public async Task AttachScreenshotAsync(ImageSource capture)
+    {
+        if (IsSending)
+        {
+            return;
+        }
+
+        ComposerAttachmentPreview = capture;
+        IsComposerAttachmentUploading = true;
+
+        try
+        {
+            var bytes = await Task.Run(() => ComposerImageEncoding.ToPngBytes(capture)).ConfigureAwait(true);
+            var url = await _uploadService
+                .UploadPngAsync(bytes, "upload-1.png", CancellationToken.None)
+                .ConfigureAwait(true);
+            var markdown = ChatImageMarkdown.Format("截图", url);
+            AppendDraftMarkdown(markdown);
+            ShowTransientStatus("截图已进入输入框，剪贴板里也可继续使用");
+        }
+        catch (Exception ex)
+        {
+            ShowTransientStatus($"截图上传失败：{ex.Message}");
+        }
+        finally
+        {
+            IsComposerAttachmentUploading = false;
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveComposerAttachment() => ComposerAttachmentPreview = null;
+
+    private void AppendDraftMarkdown(string markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown))
+        {
+            return;
+        }
+
+        var draft = DraftMessage ?? string.Empty;
+        if (draft.Trim().Length > 0)
+        {
+            draft = draft.TrimEnd() + "\n";
+        }
+
+        DraftMessage = draft + markdown.Trim();
+    }
+
+    private void SetTransientChatStatusLine(string message)
+    {
+        CancelChatStatusAutoClear();
+        ChatStatusLine = message;
+        _chatStatusClearCts = new CancellationTokenSource();
+        var token = _chatStatusClearCts.Token;
+        _ = ClearChatStatusLineWhenUnchangedAsync(message, TransientChatStatusDuration, token);
+    }
+
+    private void CancelChatStatusAutoClear()
+    {
+        _chatStatusClearCts?.Cancel();
+        _chatStatusClearCts?.Dispose();
+        _chatStatusClearCts = null;
+    }
+
+    private async Task ClearChatStatusLineWhenUnchangedAsync(string message, TimeSpan delay, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(delay, cancellationToken).ConfigureAwait(true);
+            if (ChatStatusLine == message)
+            {
+                ChatStatusLine = string.Empty;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 被更新的提示取代。
+        }
     }
 
     [RelayCommand]
@@ -223,7 +440,7 @@ public partial class MainViewModel : ObservableObject
     private async Task RefreshUserProfileCardAsync()
     {
         var card = await _userService.LoadProfileCardAsync().ConfigureAwait(true);
-        ApplyProfileCard(card);
+        ApplyProfileCard(card, updateCurrentUserId: true);
         ProfilePopupSubtitle = NavProfileOrg;
 
         if (!string.IsNullOrWhiteSpace(card.DisplayName))
@@ -297,11 +514,132 @@ public partial class MainViewModel : ObservableObject
             ProfilePopupSubtitle = string.Empty;
         }
 
+        ChatAuthorProfileLoginUserName = card.LoginUserName ?? loginName;
+        ChatAuthorProfilePeerId = isSelf ? null : card.UserId;
         IsChatAuthorProfileOpen = true;
+        NotifyChatAuthorProfileActionsUi();
     }
 
     [RelayCommand]
-    private void CloseChatAuthorProfile() => IsChatAuthorProfileOpen = false;
+    private void CloseChatAuthorProfile()
+    {
+        IsChatAuthorProfileOpen = false;
+        ChatAuthorProfileLoginUserName = null;
+        ChatAuthorProfilePeerId = null;
+        NotifyChatAuthorProfileActionsUi();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanMentionChatAuthorFromProfile))]
+    private void MentionChatAuthorFromProfile()
+    {
+        var name = ChatAuthorProfileLoginUserName?.Trim();
+        if (string.IsNullOrEmpty(name) || IsProfilePopupForSelf || IsSending)
+        {
+            return;
+        }
+
+        IsChatAuthorProfileOpen = false;
+        RequestInsertComposerMention?.Invoke(name);
+    }
+
+    private bool CanMentionChatAuthorFromProfile() =>
+        IsHallChatSession
+        && !IsProfilePopupForSelf
+        && !string.IsNullOrWhiteSpace(ChatAuthorProfileLoginUserName)
+        && !IsSending;
+
+    [RelayCommand(CanExecute = nameof(CanOpenDirectMessageFromProfile))]
+    private async Task OpenDirectMessageFromProfileAsync()
+    {
+        if (IsProfilePopupForSelf)
+        {
+            return;
+        }
+
+        await SyncConversationListAsync().ConfigureAwait(true);
+
+        var peerId = ResolveDmPeerIdForProfile(
+            ChatAuthorProfilePeerId,
+            ChatAuthorProfileLoginUserName);
+        if (string.IsNullOrEmpty(peerId))
+        {
+            ChatStatusLine = "无法发起私聊：未能解析对方账号。";
+            return;
+        }
+
+        IsChatAuthorProfileOpen = false;
+
+        var item = await EnsureDmSessionItemAsync(
+                peerId,
+                ProfileCardDisplayName,
+                ChatAuthorProfileLoginUserName)
+            .ConfigureAwait(true);
+
+        await SelectSessionItem(item).ConfigureAwait(true);
+    }
+
+    private bool CanOpenDirectMessageFromProfile() =>
+        !IsProfilePopupForSelf
+        && !string.IsNullOrWhiteSpace(ChatAuthorProfilePeerId)
+        && !IsSending;
+
+    partial void OnIsChatAuthorProfileOpenChanged(bool value) => NotifyChatAuthorProfileActionsUi();
+
+    partial void OnIsProfilePopupForSelfChanged(bool value) => NotifyChatAuthorProfileActionsUi();
+
+    partial void OnChatAuthorProfileLoginUserNameChanged(string? value) => NotifyChatAuthorProfileActionsUi();
+
+    partial void OnChatAuthorProfilePeerIdChanged(string? value) => NotifyChatAuthorProfileActionsUi();
+
+    partial void OnIsHallChatSessionChanged(bool value) => NotifyChatAuthorProfileActionsUi();
+
+    private void NotifyChatAuthorProfileActionsUi()
+    {
+        OnPropertyChanged(nameof(ShowChatAuthorProfileActionBar));
+        OnPropertyChanged(nameof(ShowMentionChatAuthorButton));
+        OnPropertyChanged(nameof(ShowDirectMessageFromProfileButton));
+        MentionChatAuthorFromProfileCommand.NotifyCanExecuteChanged();
+        OpenDirectMessageFromProfileCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task<SessionListItemViewModel> EnsureDmSessionItemAsync(
+        string peerId,
+        string displayTitle,
+        string? loginUserName)
+    {
+        if (_dmSessionItems.TryGetValue(peerId, out var existing))
+        {
+            return existing;
+        }
+
+        var detail = await _privateMessageService
+            .GetConversationAsync(peerId, CancellationToken.None)
+            .ConfigureAwait(true);
+        if (detail?.EffectivePeer is { } peerFromApi)
+        {
+            _dmPeerProfiles[peerId] = peerFromApi;
+        }
+        else if (!string.IsNullOrWhiteSpace(loginUserName))
+        {
+            _dmPeerProfiles[peerId] = new ChatUserBriefDto
+            {
+                Id = peerId,
+                UserName = loginUserName.Trim(),
+                UserNickname = displayTitle.Trim(),
+            };
+        }
+
+        var title = string.IsNullOrWhiteSpace(displayTitle) ? "私信" : displayTitle.Trim();
+        var item = new SessionListItemViewModel(
+            DmSessionKeys.ForPeer(peerId),
+            SessionGroupDirect,
+            title,
+            "发一条消息开始聊天");
+
+        _dmSessionItems[peerId] = item;
+        ApplyPersistedSessionListState(item);
+        return item;
+    }
 
     private bool IsSelfIdentityKey(string? key)
     {
@@ -315,8 +653,41 @@ public partial class MainViewModel : ObservableObject
             k.Trim().Equals(key.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
-    private void ApplyProfileCard(Models.User.UserProfileCard card)
+    private string? ResolveDmPeerIdForProfile(string? candidatePeerId, string? loginUserName)
     {
+        if (!string.IsNullOrWhiteSpace(loginUserName))
+        {
+            var login = loginUserName.Trim();
+            foreach (var (peerId, peer) in _dmPeerProfiles)
+            {
+                if (!string.IsNullOrWhiteSpace(peer.UserName)
+                    && peer.UserName.Trim().Equals(login, StringComparison.OrdinalIgnoreCase))
+                {
+                    return peerId;
+                }
+            }
+
+            foreach (var peerId in _dmSessionItems.Keys)
+            {
+                if (_dmPeerProfiles.TryGetValue(peerId, out var peer)
+                    && !string.IsNullOrWhiteSpace(peer.UserName)
+                    && peer.UserName.Trim().Equals(login, StringComparison.OrdinalIgnoreCase))
+                {
+                    return peerId;
+                }
+            }
+        }
+
+        return string.IsNullOrWhiteSpace(candidatePeerId) ? null : candidatePeerId.Trim();
+    }
+
+    private void ApplyProfileCard(Models.User.UserProfileCard card, bool updateCurrentUserId = false)
+    {
+        if (updateCurrentUserId && !string.IsNullOrWhiteSpace(card.UserId))
+        {
+            _currentUserId = card.UserId.Trim();
+        }
+
         ProfileCardDisplayName = card.DisplayName;
         ProfileCardUserNumber = card.UserNumber;
         ProfileCardOnlineMinutes = card.OnlineMinutes;
@@ -372,13 +743,14 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void SelectSessionItem(SessionListItemViewModel? item)
+    private async Task SelectSessionItem(SessionListItemViewModel? item)
     {
         if (item is null)
         {
             return;
         }
 
+        ExitUserGuideNavState();
         IsChatDetailEmpty = false;
 
         foreach (var group in SessionGroups)
@@ -389,7 +761,36 @@ public partial class MainViewModel : ObservableObject
             }
         }
 
+        _activeSessionKey = item.SessionKey;
+        ApplyActiveSessionModule(item.SessionKey);
+        ExpandHomeGroupForSession(item);
         SyncChatHeaderFrom(item);
+
+        var loadId = Interlocked.Increment(ref _activeSessionLoadId);
+        Messages.Clear();
+        _messageIds.Clear();
+        _newestMessageId = null;
+        IsChatLoading = true;
+        ChatStatusLine = string.Empty;
+
+        try
+        {
+            await LoadActiveSessionAsync(loadId).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            if (loadId == _activeSessionLoadId)
+            {
+                ChatStatusLine = $"打开会话失败：{ex.Message}";
+            }
+        }
+        finally
+        {
+            if (loadId == _activeSessionLoadId)
+            {
+                IsChatLoading = false;
+            }
+        }
     }
 
     [RelayCommand]
@@ -441,9 +842,39 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    partial void OnIsNotificationSessionChanged(bool value) => OnPropertyChanged(nameof(ShowChatComposer));
+
+    partial void OnActiveSessionModuleChanged(SessionModule value)
+    {
+        OnPropertyChanged(nameof(IsChatModule));
+        OnPropertyChanged(nameof(IsFeatureModule));
+        OnPropertyChanged(nameof(ShowChatComposer));
+        SendMessageCommand.NotifyCanExecuteChanged();
+        ScheduleMessageCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ApplyActiveSessionModule(string sessionKey)
+    {
+        ActiveSessionModule = SessionModuleResolver.Resolve(sessionKey);
+        IsHallChatSession = SessionModuleResolver.IsHall(sessionKey);
+        IsNotificationSession = ActiveSessionModule == SessionModule.Feature;
+    }
+
     private void SyncChatHeaderFrom(SessionListItemViewModel item)
     {
         ChatHeaderLine = item.Title;
+        if (item.UsesChannelAvatar)
+        {
+            ChatHeaderUsesChannelAvatar = true;
+            ChatHeaderAvatarBackground = item.AvatarBackground;
+            ChatHeaderAvatarGlyph = item.AvatarIconGlyph;
+            ChatHeaderAvatarText = string.Empty;
+            return;
+        }
+
+        ChatHeaderUsesChannelAvatar = false;
+        ChatHeaderAvatarBackground = ChatUiConstants.ChatAvatarBackground;
+        ChatHeaderAvatarGlyph = string.Empty;
         ChatHeaderAvatarText = item.AvatarText;
     }
 
@@ -454,27 +885,48 @@ public partial class MainViewModel : ObservableObject
         {
             nav.IsSelected = ReferenceEquals(nav, item);
         }
+
+        IsUserGuideVisible = string.Equals(item.NavId, "NavDocument", StringComparison.Ordinal);
+    }
+
+    private void ExitUserGuideNavState()
+    {
+        if (!IsUserGuideVisible)
+        {
+            return;
+        }
+
+        IsUserGuideVisible = false;
+        var messageNav = NavItems.FirstOrDefault(n =>
+            string.Equals(n.NavId, "NavMessage", StringComparison.Ordinal));
+        if (messageNav is not null)
+        {
+            foreach (var nav in NavItems)
+            {
+                nav.IsSelected = ReferenceEquals(nav, messageNav);
+            }
+        }
     }
 
     private void InitializeNavItems()
     {
-        var defs = new (string Label, string IconFile)[]
+        var defs = new (string Label, string IconFile, string NavId)[]
         {
-            ("千问办公", "NavQianwen"),
-            ("消息", "NavMessage"),
-            ("会议", "NavMeeting"),
-            ("AI听记", "NavAiListen"),
-            ("日历", "NavCalendar"),
-            ("文档", "NavDocument"),
-            ("待办", "NavTodo"),
-            ("工作台", "NavWorkbench"),
-            ("通讯录", "NavContacts"),
-            ("更多", "NavMore"),
+            ("千问办公", "NavQianwen", "NavQianwen"),
+            ("消息", "NavMessage", "NavMessage"),
+            ("会议", "NavMeeting", "NavMeeting"),
+            ("AI听记", "NavAiListen", "NavAiListen"),
+            ("日历", "NavCalendar", "NavCalendar"),
+            ("文档", "NavDocument", "NavDocument"),
+            ("待办", "NavTodo", "NavTodo"),
+            ("工作台", "NavWorkbench", "NavWorkbench"),
+            ("通讯录", "NavContacts", "NavContacts"),
+            ("更多", "NavMore", "NavMore"),
         };
 
-        foreach (var (label, iconFile) in defs)
+        foreach (var (label, iconFile, navId) in defs)
         {
-            NavItems.Add(new MainNavItemViewModel(label, $"/Common/Image/Nav/{iconFile}.png"));
+            NavItems.Add(new MainNavItemViewModel(label, $"/Common/Image/Nav/{iconFile}.png", navId));
         }
 
         NavItems[1].IsSelected = true;
@@ -483,11 +935,16 @@ public partial class MainViewModel : ObservableObject
     private void InitializeSessionList()
     {
         SessionGroups.Add(new SessionListGroupViewModel(SessionGroupPinned, isExpanded: false));
-        SessionGroups.Add(new SessionListGroupViewModel("单聊", isExpanded: false));
         SessionGroups.Add(new SessionListGroupViewModel(SessionGroupGroupChat, isExpanded: true));
+        SessionGroups.Add(new SessionListGroupViewModel(SessionGroupDirect, isExpanded: false));
+        SessionGroups.Add(new SessionListGroupViewModel(SessionGroupFeatures, isExpanded: false));
         SessionGroups.Add(new SessionListGroupViewModel("消息免打扰", isExpanded: false));
         SessionGroups.Add(new SessionListGroupViewModel("工作", isExpanded: false));
-        SessionGroups.Add(new SessionListGroupViewModel("功能", isExpanded: false));
+
+        foreach (var group in SessionGroups)
+        {
+            group.EnsureItemsHooked();
+        }
 
         _hallSessionItem = new SessionListItemViewModel(
             HallSessionKey,
@@ -497,6 +954,24 @@ public partial class MainViewModel : ObservableObject
             isSelected: true);
 
         ApplyPersistedSessionListState(_hallSessionItem);
+        InitializeNotificationSessions();
+    }
+
+    private void InitializeNotificationSessions()
+    {
+        foreach (var def in NotificationChannelDefinition.All)
+        {
+            var sessionKey = NotificationSessionKeys.ForChannel(def.Kind);
+            var item = new SessionListItemViewModel(
+                sessionKey,
+                SessionGroupFeatures,
+                def.Title,
+                "暂无通知");
+            item.ApplyChannelAvatar(def.IconGlyph, def.AvatarBackground, def.AvatarForeground);
+            _notificationSessionItems[def.Kind] = item;
+            ApplyPersistedSessionListState(item);
+        }
+
     }
 
     private void ApplyPersistedSessionListState(SessionListItemViewModel item)
@@ -548,10 +1023,17 @@ public partial class MainViewModel : ObservableObject
         {
             destination.Items.Add(item);
         }
+
     }
 
     private SessionListGroupViewModel FindSessionGroup(string title) =>
         SessionGroups.First(g => string.Equals(g.Title, title, StringComparison.Ordinal));
+
+    private void ExpandHomeGroupForSession(SessionListItemViewModel item)
+    {
+        var groupTitle = item.IsPinned ? SessionGroupPinned : item.HomeGroupTitle;
+        FindSessionGroup(groupTitle).IsExpanded = true;
+    }
 
     private void PersistSessionListEntry(SessionListItemViewModel item)
     {
@@ -570,12 +1052,53 @@ public partial class MainViewModel : ObservableObject
     {
         _accessTokenCoordinator.StartBackgroundRefresh();
         await RefreshUserProfileCardAsync().ConfigureAwait(true);
-        await LoadChatRoomAsync().ConfigureAwait(true);
-        StartMessagePolling();
+        await SyncConversationListAsync().ConfigureAwait(true);
+        await SyncNotificationChannelsAsync().ConfigureAwait(true);
+        _activeSessionKey = HallSessionKey;
+        ApplyActiveSessionModule(HallSessionKey);
+        var loadId = Interlocked.Increment(ref _activeSessionLoadId);
+        IsChatLoading = true;
+        try
+        {
+            await LoadActiveSessionAsync(loadId).ConfigureAwait(true);
+        }
+        finally
+        {
+            IsChatLoading = false;
+        }
+
+        StartChatReceivePolling();
+        StartNotificationReceivePolling();
+        StartScheduledSendPolling();
     }
 
     [RelayCommand(CanExecute = nameof(CanSendMessage))]
     private async Task SendMessageAsync()
+    {
+        await SendMessageCoreAsync(DraftMessage.Trim(), clearDraftOnSuccess: true).ConfigureAwait(true);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSendShortcutFeature))]
+    private async Task SendShortcutFeatureAsync(ComposerFeatureItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        var text = ComposerShortcutMessages.Format(item.Id);
+        if (text is null)
+        {
+            return;
+        }
+
+        await SendMessageCoreAsync(text, clearDraftOnSuccess: false).ConfigureAwait(true);
+    }
+
+    private bool CanSendShortcutFeature(ComposerFeatureItemViewModel? item) => item is not null && !IsSending;
+
+    [RelayCommand(CanExecute = nameof(CanSendMessage))]
+    private void ScheduleMessage()
     {
         var text = DraftMessage.Trim();
         if (text.Length == 0)
@@ -583,17 +1106,70 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        var idempotencyKey = _pendingSendIdempotencyKey ?? Guid.NewGuid().ToString("N");
+        var owner = Application.Current.MainWindow;
+        var dialog = new ScheduleSendWindow(owner);
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var sendAt = dialog.SelectedSendTimeLocal;
+        var task = new ScheduledChatMessage
+        {
+            SendAtLocal = sendAt,
+            Text = text,
+            IdempotencyKey = Guid.NewGuid().ToString("N"),
+        };
+
+        lock (_scheduledSendLock)
+        {
+            _scheduledSends[Guid.NewGuid()] = task;
+        }
+
+        DraftMessage = string.Empty;
+        SetTransientChatStatusLine($"已定于今天 {sendAt:HH:mm} 发送");
+    }
+
+    private async Task SendMessageCoreAsync(string text, bool clearDraftOnSuccess, string? idempotencyKey = null)
+    {
+        if (string.IsNullOrWhiteSpace(text) || !IsChatModule)
+        {
+            return;
+        }
+
+        text = text.Trim();
+        var key = idempotencyKey ?? _pendingSendIdempotencyKey ?? Guid.NewGuid().ToString("N");
         IsSending = true;
 
         try
         {
-            var result = await _chatService.SendMessageAsync(text, idempotencyKey).ConfigureAwait(true);
+            ChatSendResult result;
+            if (IsHallChatSession)
+            {
+                result = await _chatService.SendMessageAsync(text, key).ConfigureAwait(true);
+            }
+            else if (DmSessionKeys.TryParsePeerId(_activeSessionKey, out var peerId))
+            {
+                result = await _privateMessageService.SendMessageAsync(peerId, text, key).ConfigureAwait(true);
+            }
+            else
+            {
+                ChatStatusLine = "当前会话不支持发送。";
+                return;
+            }
 
             if (result.RequiresConfirmation)
             {
-                _pendingSendIdempotencyKey = idempotencyKey;
-                ChatStatusLine = result.ErrorMessage ?? "内容需确认，请再次点击发送。";
+                if (clearDraftOnSuccess)
+                {
+                    _pendingSendIdempotencyKey = key;
+                    ChatStatusLine = result.ErrorMessage ?? "内容需确认，请再次点击发送。";
+                }
+                else
+                {
+                    ChatStatusLine = result.ErrorMessage ?? "定时消息需确认，未能发送。";
+                }
+
                 return;
             }
 
@@ -601,13 +1177,22 @@ public partial class MainViewModel : ObservableObject
 
             if (!result.IsSuccess)
             {
-                ChatStatusLine = result.ErrorMessage ?? "发送失败。";
+                ChatStatusLine = result.ErrorMessage ?? (clearDraftOnSuccess ? "发送失败。" : "定时发送失败。");
                 return;
             }
 
-            DraftMessage = string.Empty;
-            ChatStatusLine = string.Empty;
-            await PollNewMessagesAsync(CancellationToken.None).ConfigureAwait(true);
+            if (clearDraftOnSuccess)
+            {
+                DraftMessage = string.Empty;
+                ComposerAttachmentPreview = null;
+                ChatStatusLine = string.Empty;
+            }
+
+            await PollActiveChatMessagesAsync(CancellationToken.None).ConfigureAwait(true);
+            if (!IsHallChatSession)
+            {
+                await SyncConversationListAsync().ConfigureAwait(true);
+            }
         }
         finally
         {
@@ -615,31 +1200,118 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    private bool CanSendMessage() => !IsSending && !string.IsNullOrWhiteSpace(DraftMessage);
+    private bool CanSendMessage() =>
+        IsChatModule
+        && !IsSending
+        && !IsComposerAttachmentUploading
+        && !string.IsNullOrWhiteSpace(DraftMessage);
 
-    partial void OnDraftMessageChanged(string value) => SendMessageCommand.NotifyCanExecuteChanged();
+    partial void OnIsComposerAttachmentUploadingChanged(bool value) =>
+        SendMessageCommand.NotifyCanExecuteChanged();
 
-    partial void OnIsSendingChanged(bool value) => SendMessageCommand.NotifyCanExecuteChanged();
-
-    private void StartMessagePolling()
+    partial void OnDraftMessageChanged(string value)
     {
-        StopMessagePolling();
-        _pollCts = new CancellationTokenSource();
-        _ = RunMessagePollLoopAsync(_pollCts.Token);
+        SendMessageCommand.NotifyCanExecuteChanged();
+        ScheduleMessageCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(HasComposerText));
     }
 
-    private async Task RunMessagePollLoopAsync(CancellationToken cancellationToken)
+    partial void OnIsSendingChanged(bool value)
+    {
+        SendMessageCommand.NotifyCanExecuteChanged();
+        ScheduleMessageCommand.NotifyCanExecuteChanged();
+        SendShortcutFeatureCommand.NotifyCanExecuteChanged();
+        ComposerShortcutPanel.NotifyShortcutSendGateChanged();
+        NotifyChatAuthorProfileActionsUi();
+    }
+
+    private void StartScheduledSendPolling()
+    {
+        _scheduledPollCts?.Cancel();
+        _scheduledPollCts?.Dispose();
+        _scheduledPollCts = new CancellationTokenSource();
+        _ = RunScheduledSendPollLoopAsync(_scheduledPollCts.Token);
+    }
+
+    private async Task RunScheduledSendPollLoopAsync(CancellationToken cancellationToken)
     {
         try
         {
-            using var timer = new PeriodicTimer(PollInterval);
+            await ProcessScheduledSendsAsync().ConfigureAwait(true);
+            using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(true))
+            {
+                await ProcessScheduledSendsAsync().ConfigureAwait(true);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 窗口关闭时正常结束。
+        }
+        catch (Exception ex)
+        {
+            ChatStatusLine = $"定时发送轮询中断：{ex.Message}";
+        }
+    }
+
+    private async Task ProcessScheduledSendsAsync()
+    {
+        List<ScheduledChatMessage> due;
+        lock (_scheduledSendLock)
+        {
+            var now = DateTime.Now;
+            due = _scheduledSends
+                .Where(pair => pair.Value.SendAtLocal <= now)
+                .Select(pair => pair.Value)
+                .ToList();
+
+            foreach (var key in _scheduledSends.Where(pair => pair.Value.SendAtLocal <= now).Select(pair => pair.Key).ToList())
+            {
+                _scheduledSends.Remove(key);
+            }
+        }
+
+        foreach (var item in due)
+        {
+            await SendMessageCoreAsync(item.Text, clearDraftOnSuccess: false, idempotencyKey: item.IdempotencyKey)
+                .ConfigureAwait(true);
+            SetTransientChatStatusLine($"已于 {item.SendAtLocal:HH:mm} 发送");
+        }
+    }
+
+    private void StartChatReceivePolling()
+    {
+        _chatPollCts?.Cancel();
+        _chatPollCts?.Dispose();
+        _chatPollCts = new CancellationTokenSource();
+        _ = RunChatReceiveLoopAsync(_chatPollCts.Token);
+    }
+
+    private void StartNotificationReceivePolling()
+    {
+        _notificationPollCts?.Cancel();
+        _notificationPollCts?.Dispose();
+        _notificationPollCts = new CancellationTokenSource();
+        _ = RunNotificationReceiveLoopAsync(_notificationPollCts.Token);
+    }
+
+    private async Task RunChatReceiveLoopAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(ChatPollInterval);
             var tick = 0;
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(true))
             {
                 tick++;
-                await PollNewMessagesAsync(cancellationToken).ConfigureAwait(true);
+                await PollActiveChatMessagesAsync(cancellationToken).ConfigureAwait(true);
 
-                if (tick % 30 == 0)
+                if (tick % 5 == 0)
+                {
+                    await SyncConversationListAsync(cancellationToken).ConfigureAwait(true);
+                }
+
+                if (IsHallChatSession && tick % 30 == 0)
                 {
                     await RefreshRoomMetaAsync(cancellationToken).ConfigureAwait(true);
                 }
@@ -651,11 +1323,117 @@ public partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ChatStatusLine = $"轮询中断：{ex.Message}";
+            ChatStatusLine = $"聊天接收中断：{ex.Message}";
         }
     }
 
-    private async Task PollNewMessagesAsync(CancellationToken cancellationToken)
+    private async Task RunNotificationReceiveLoopAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(NotificationPollInterval);
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(true))
+            {
+                await SyncNotificationChannelsAsync(cancellationToken).ConfigureAwait(true);
+                await SyncConversationListAsync(cancellationToken).ConfigureAwait(true);
+
+                if (IsFeatureModule)
+                {
+                    await PollActiveNotificationChannelAsync(cancellationToken).ConfigureAwait(true);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 窗口关闭时正常结束。
+        }
+        catch (Exception ex)
+        {
+            if (IsFeatureModule)
+            {
+                ChatStatusLine = $"通知接收中断：{ex.Message}";
+            }
+        }
+    }
+
+    private async Task PollActiveChatMessagesAsync(CancellationToken cancellationToken)
+    {
+        if (!IsChatModule)
+        {
+            return;
+        }
+
+        if (IsHallChatSession)
+        {
+            await PollHallNewMessagesAsync(cancellationToken).ConfigureAwait(true);
+            return;
+        }
+
+        if (DmSessionKeys.TryParsePeerId(_activeSessionKey, out var peerId))
+        {
+            await PollDmNewMessagesAsync(peerId, cancellationToken).ConfigureAwait(true);
+        }
+    }
+
+    private async Task PollActiveNotificationChannelAsync(CancellationToken cancellationToken)
+    {
+        if (!NotificationSessionKeys.TryParseChannelKind(_activeSessionKey, out var channelKind))
+        {
+            return;
+        }
+
+        var def = NotificationChannelDefinition.TryGet(channelKind);
+        if (def is null)
+        {
+            return;
+        }
+
+        var fetch = await _notificationService
+            .GetNotificationsForChannelAsync(def, 1, PollMessageBatchSize, cancellationToken)
+            .ConfigureAwait(true);
+
+        if (!fetch.IsSuccess)
+        {
+            ChatStatusLine = $"拉取通知失败：{fetch.ErrorMessage}";
+            return;
+        }
+
+        if (fetch.Items.Count == 0)
+        {
+            return;
+        }
+
+        var ordered = OrderNotificationsChronologically(fetch.Items);
+        foreach (var notice in ordered)
+        {
+            var id = notice.EffectiveId;
+            if (id.Length == 0)
+            {
+                id = Guid.NewGuid().ToString("N");
+            }
+
+            if (!_messageIds.Add(id))
+            {
+                continue;
+            }
+
+            var messageItem = NotificationPresentation.ToMessageItem(notice, def);
+            ChatMessageLayout.ApplyContinuationLayout(messageItem, Messages.Count > 0 ? Messages[^1] : null);
+            Messages.Add(messageItem);
+            _newestMessageId = id;
+        }
+
+        TrimMessageBuffer();
+        if (ordered.Count > 0)
+        {
+            ApplyNotificationTimeToSessionItem(
+                _notificationSessionItems[channelKind],
+                ordered[^1],
+                channelKind);
+        }
+    }
+
+    private async Task PollHallNewMessagesAsync(CancellationToken cancellationToken)
     {
         var fetch = await _chatService
             .GetMessagesAsync(PollMessageBatchSize, _newestMessageId, cancellationToken)
@@ -693,6 +1471,509 @@ public partial class MainViewModel : ObservableObject
         UpdateHallSessionPreview();
     }
 
+    private async Task PollDmNewMessagesAsync(string peerId, CancellationToken cancellationToken)
+    {
+        var fetch = await _privateMessageService
+            .GetMessagesAsync(peerId, PollMessageBatchSize, afterMessageId: _newestMessageId, cancellationToken: cancellationToken)
+            .ConfigureAwait(true);
+
+        if (!fetch.IsSuccess)
+        {
+            ChatStatusLine = $"拉取私信失败：{fetch.ErrorMessage}";
+            return;
+        }
+
+        if (fetch.Messages.Count == 0)
+        {
+            return;
+        }
+
+        var peer = ResolveDmPeerProfile(peerId);
+        foreach (var message in fetch.Messages)
+        {
+            var id = message.Id;
+            if (string.IsNullOrEmpty(id))
+            {
+                id = Guid.NewGuid().ToString("N");
+            }
+
+            if (!_messageIds.Add(id))
+            {
+                continue;
+            }
+
+            AppendPrivateMessageItem(message, peer, peerId);
+            _newestMessageId = id;
+        }
+
+        TrimMessageBuffer();
+        UpdateDmSessionPreview(peerId);
+
+        var readKey = Guid.NewGuid().ToString("N");
+        await _privateMessageService.MarkConversationReadAsync(peerId, readKey, cancellationToken).ConfigureAwait(true);
+        await SyncConversationListAsync(cancellationToken).ConfigureAwait(true);
+    }
+
+    private async Task LoadActiveSessionAsync(int loadId)
+    {
+        if (loadId != _activeSessionLoadId)
+        {
+            return;
+        }
+
+        if (SessionModuleResolver.IsHall(_activeSessionKey))
+        {
+            await LoadChatRoomAsync(loadId).ConfigureAwait(true);
+            return;
+        }
+
+        if (DmSessionKeys.TryParsePeerId(_activeSessionKey, out var peerId))
+        {
+            await LoadDirectMessageSessionAsync(peerId, loadId).ConfigureAwait(true);
+            return;
+        }
+
+        if (NotificationSessionKeys.TryParseChannelKind(_activeSessionKey, out var channelKind))
+        {
+            await LoadNotificationSessionAsync(channelKind, loadId).ConfigureAwait(true);
+        }
+    }
+
+    private async Task SyncNotificationChannelsAsync(CancellationToken cancellationToken = default)
+    {
+        var counts = await _notificationService.GetUnreadCountsAsync(cancellationToken).ConfigureAwait(true);
+
+        foreach (var def in NotificationChannelDefinition.All)
+        {
+            if (!_notificationSessionItems.TryGetValue(def.Kind, out var item))
+            {
+                continue;
+            }
+
+            var unread = counts?.ResolveForApiType(def.ApiType) ?? 0;
+            item.UnreadCount = unread;
+            var peek = await _notificationService
+                .GetNotificationsForChannelAsync(def, 1, 3, cancellationToken)
+                .ConfigureAwait(true);
+
+            if (peek.IsSuccess && peek.Items.Count > 0)
+            {
+                var latest = OrderNotificationsChronologically(peek.Items)[^1];
+                var preview = def.Kind switch
+                {
+                    "commented" => NotificationPresentation.FormatArticleInteractionSessionPreview(latest, isAtMention: false),
+                    "at" => NotificationPresentation.FormatArticleInteractionSessionPreview(latest, isAtMention: true),
+                    "system" => NotificationPresentation.FormatSystemSessionPreview(latest),
+                    "point" => NotificationPresentation.FormatPointSessionPreview(latest),
+                    _ => latest.ResolvePrimaryText(),
+                };
+                item.Subtitle = preview;
+                ApplyNotificationTimeToSessionItem(item, latest, def.Kind);
+            }
+            else if (unread > 0)
+            {
+                item.Subtitle = $"{unread} 条未读";
+            }
+            else if (string.IsNullOrWhiteSpace(item.Subtitle) || item.Subtitle.EndsWith("条未读", StringComparison.Ordinal))
+            {
+                item.Subtitle = "暂无通知";
+            }
+        }
+
+        ReorderNotificationSessions();
+        UpdateDesktopAttentionFromNotificationCounts(counts);
+    }
+
+    private void ApplyNotificationTimeToSessionItem(
+        SessionListItemViewModel item,
+        NotificationItemDto latest,
+        string channelKind)
+    {
+        var time = latest.ResolveCreatedAt();
+        if (time is not null)
+        {
+            _notificationActivityAt[channelKind] = time;
+            item.LastMessageTimeText = SessionListTimeFormat.FormatLastMessageTime(time);
+        }
+    }
+
+    private static List<NotificationItemDto> OrderNotificationsChronologically(
+        IReadOnlyList<NotificationItemDto> items)
+    {
+        return items
+            .Select((item, index) => (item, index))
+            .OrderBy(t => t.item.ResolveCreatedAt() ?? DateTimeOffset.MinValue.AddSeconds(t.index))
+            .Select(t => t.item)
+            .ToList();
+    }
+
+    private void ReorderNotificationSessions()
+    {
+        var featuresGroup = FindSessionGroup(SessionGroupFeatures);
+        if (featuresGroup.Items.Count <= 1)
+        {
+            return;
+        }
+
+        var pinnedKeys = SessionGroups
+            .First(g => string.Equals(g.Title, SessionGroupPinned, StringComparison.Ordinal))
+            .Items
+            .Select(i => i.SessionKey)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var ordered = featuresGroup.Items
+            .Where(i => !pinnedKeys.Contains(i.SessionKey))
+            .OrderByDescending(i =>
+            {
+                if (!NotificationSessionKeys.TryParseChannelKind(i.SessionKey, out var kind))
+                {
+                    return DateTimeOffset.MinValue;
+                }
+
+                return _notificationActivityAt.TryGetValue(kind, out var at) && at is not null
+                    ? at.Value
+                    : DateTimeOffset.MinValue;
+            })
+            .ToList();
+
+        featuresGroup.Items.Clear();
+        foreach (var item in ordered)
+        {
+            featuresGroup.Items.Add(item);
+        }
+    }
+
+    private async Task LoadNotificationSessionAsync(string channelKind, int loadId)
+    {
+        if (loadId != _activeSessionLoadId)
+        {
+            return;
+        }
+
+        var def = NotificationChannelDefinition.TryGet(channelKind);
+        if (def is null)
+        {
+            ChatStatusLine = "未知通知频道。";
+            return;
+        }
+
+        ChatStatusLine = string.Empty;
+
+        var fetch = await _notificationService
+            .GetAllNotificationsForChannelAsync(def, maxPages: 4, pageSize: 50, CancellationToken.None)
+            .ConfigureAwait(true);
+
+        Messages.Clear();
+        _messageIds.Clear();
+        _newestMessageId = null;
+
+        if (loadId != _activeSessionLoadId)
+        {
+            return;
+        }
+
+        if (!fetch.IsSuccess)
+        {
+            ChatStatusLine = $"加载通知失败：{fetch.ErrorMessage}";
+            return;
+        }
+
+        var ordered = OrderNotificationsChronologically(fetch.Items);
+
+        foreach (var notice in ordered)
+        {
+            var id = notice.EffectiveId;
+            if (id.Length == 0)
+            {
+                id = Guid.NewGuid().ToString("N");
+            }
+            if (!_messageIds.Add(id))
+            {
+                continue;
+            }
+
+            var messageItem = NotificationPresentation.ToMessageItem(notice, def);
+            ChatMessageLayout.ApplyContinuationLayout(messageItem, Messages.Count > 0 ? Messages[^1] : null);
+            Messages.Add(messageItem);
+            _newestMessageId = id;
+        }
+
+        if (loadId != _activeSessionLoadId)
+        {
+            return;
+        }
+
+        if (Messages.Count == 0)
+        {
+            ChatStatusLine = "暂无通知。";
+        }
+
+        if (ordered.Count > 0)
+        {
+            ApplyNotificationTimeToSessionItem(
+                _notificationSessionItems[channelKind],
+                ordered[^1],
+                channelKind);
+        }
+
+        if (loadId == _activeSessionLoadId)
+        {
+            var readKey = Guid.NewGuid().ToString("N");
+            await _notificationService
+                .MarkChannelReadAsync(def.ApiType, readKey, CancellationToken.None)
+                .ConfigureAwait(true);
+            await SyncNotificationChannelsAsync().ConfigureAwait(true);
+            RefreshTaskbarAttentionOverlay();
+        }
+    }
+
+    private async Task SyncConversationListAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await _privateMessageService
+            .GetConversationsAsync(1, 50, cancellationToken)
+            .ConfigureAwait(true);
+
+        if (!result.IsSuccess)
+        {
+            return;
+        }
+
+        foreach (var conversation in result.Conversations)
+        {
+            var peerId = conversation.EffectivePeerId;
+            if (string.IsNullOrWhiteSpace(peerId))
+            {
+                continue;
+            }
+
+            if (conversation.EffectivePeer is { } peer)
+            {
+                _dmPeerProfiles[peerId] = peer;
+            }
+
+            if (!_dmSessionItems.TryGetValue(peerId, out var item))
+            {
+                var title = PrivateMessagePresentation.ResolvePeerTitle(conversation);
+                var preview = PrivateMessagePresentation.ResolveConversationPreview(
+                    conversation,
+                    _currentUserId,
+                    BuildSelfIdentityKeys());
+                var subtitle = string.IsNullOrWhiteSpace(preview) ? "暂无消息" : preview;
+                item = new SessionListItemViewModel(
+                    DmSessionKeys.ForPeer(peerId),
+                    SessionGroupDirect,
+                    title,
+                    subtitle);
+                _dmSessionItems[peerId] = item;
+                ApplyPersistedSessionListState(item);
+            }
+
+            ApplyConversationPreviewToSessionItem(item, conversation);
+        }
+
+        await EnrichMissingConversationPreviewsAsync(result.Conversations, cancellationToken).ConfigureAwait(true);
+
+        ReorderDirectMessageSessions(result.Conversations);
+        UpdateDesktopAttentionFromConversations(result.Conversations);
+    }
+
+    private void ReorderDirectMessageSessions(IReadOnlyList<PrivateConversationDto> conversations)
+    {
+        var directGroup = FindSessionGroup(SessionGroupDirect);
+        if (directGroup.Items.Count <= 1)
+        {
+            return;
+        }
+
+        var pinnedKeys = SessionGroups
+            .First(g => string.Equals(g.Title, SessionGroupPinned, StringComparison.Ordinal))
+            .Items
+            .Select(i => i.SessionKey)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var orderedPeers = conversations
+            .Select(c => c.EffectivePeerId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => id!)
+            .ToList();
+
+        var dmItems = directGroup.Items
+            .Where(i => !pinnedKeys.Contains(i.SessionKey))
+            .OrderBy(i =>
+            {
+                var index = DmSessionKeys.TryParsePeerId(i.SessionKey, out var pid)
+                    ? orderedPeers.FindIndex(p => string.Equals(p, pid, StringComparison.Ordinal))
+                    : -1;
+                return index < 0 ? int.MaxValue : index;
+            })
+            .ToList();
+
+        directGroup.Items.Clear();
+        foreach (var item in dmItems)
+        {
+            directGroup.Items.Add(item);
+        }
+
+    }
+
+    private async Task EnrichMissingConversationPreviewsAsync(
+        IReadOnlyList<PrivateConversationDto> conversations,
+        CancellationToken cancellationToken)
+    {
+        var enriched = 0;
+        foreach (var conversation in conversations)
+        {
+            if (enriched >= 6)
+            {
+                break;
+            }
+
+            var peerId = conversation.EffectivePeerId;
+            if (string.IsNullOrWhiteSpace(peerId))
+            {
+                continue;
+            }
+
+            var preview = PrivateMessagePresentation.ResolveConversationPreview(
+                conversation,
+                _currentUserId,
+                BuildSelfIdentityKeys());
+            if (!string.IsNullOrWhiteSpace(preview))
+            {
+                continue;
+            }
+
+            var detail = await _privateMessageService
+                .GetConversationAsync(peerId, cancellationToken)
+                .ConfigureAwait(true);
+            if (detail is null)
+            {
+                continue;
+            }
+
+            if (detail.EffectivePeer is { } peer)
+            {
+                _dmPeerProfiles[peerId] = peer;
+            }
+
+            if (_dmSessionItems.TryGetValue(peerId, out var item))
+            {
+                ApplyConversationPreviewToSessionItem(item, detail);
+            }
+
+            enriched++;
+        }
+    }
+
+    private void ApplyConversationPreviewToSessionItem(
+        SessionListItemViewModel item,
+        PrivateConversationDto conversation)
+    {
+        var preview = PrivateMessagePresentation.ResolveConversationPreview(
+            conversation,
+            _currentUserId,
+            BuildSelfIdentityKeys());
+        item.UnreadCount = Math.Max(0, conversation.UnreadCount);
+        if (!string.IsNullOrWhiteSpace(preview))
+        {
+            item.Subtitle = preview.Trim();
+        }
+
+        var latest = conversation.EffectiveLatest;
+        var sentAt = latest?.SentAt;
+        var time = SessionListTimeFormat.FromApiSentAt(sentAt);
+        if (time is null && latest is not null && latest.CreatedAt > 0)
+        {
+            time = SessionListTimeFormat.FromApiCreatedAt(latest.CreatedAt);
+        }
+
+        if (time is not null)
+        {
+            item.LastMessageTimeText = SessionListTimeFormat.FormatLastMessageTime(time);
+        }
+    }
+
+    private async Task LoadDirectMessageSessionAsync(string peerId, int loadId)
+    {
+        if (loadId != _activeSessionLoadId)
+        {
+            return;
+        }
+
+        ChatStatusLine = string.Empty;
+
+        try
+        {
+            var fetch = await _privateMessageService
+                .GetMessagesAsync(peerId, InitialMessageCount, cancellationToken: CancellationToken.None)
+                .ConfigureAwait(true);
+
+            Messages.Clear();
+            _messageIds.Clear();
+            _newestMessageId = null;
+
+            if (loadId != _activeSessionLoadId)
+            {
+                return;
+            }
+
+            if (!fetch.IsSuccess)
+            {
+                ChatStatusLine = $"加载私信失败：{fetch.ErrorMessage}";
+                return;
+            }
+
+            var peer = ResolveDmPeerProfile(peerId);
+            foreach (var message in fetch.Messages)
+            {
+                var id = message.Id;
+                if (string.IsNullOrEmpty(id))
+                {
+                    id = Guid.NewGuid().ToString("N");
+                }
+
+                if (!_messageIds.Add(id))
+                {
+                    continue;
+                }
+
+                AppendPrivateMessageItem(message, peer, peerId);
+                _newestMessageId = id;
+            }
+
+            if (loadId != _activeSessionLoadId)
+            {
+                return;
+            }
+
+            if (Messages.Count == 0)
+            {
+                ChatStatusLine = fetch.Messages.Count == 0 ? "暂无消息，发送一条开始聊天。" : string.Empty;
+            }
+
+            UpdateDmSessionPreview(peerId);
+
+            if (Messages.Count > 0)
+            {
+                var readKey = Guid.NewGuid().ToString("N");
+                await _privateMessageService
+                    .MarkConversationReadAsync(peerId, readKey, CancellationToken.None)
+                    .ConfigureAwait(true);
+                await SyncConversationListAsync().ConfigureAwait(true);
+            }
+        }
+        catch (Exception ex)
+        {
+            if (loadId == _activeSessionLoadId)
+            {
+                ChatStatusLine = $"加载失败：{ex.Message}";
+            }
+        }
+    }
+
+    private ChatUserBriefDto? ResolveDmPeerProfile(string peerId) =>
+        _dmPeerProfiles.TryGetValue(peerId, out var peer) ? peer : null;
+
     private async Task RefreshRoomMetaAsync(CancellationToken cancellationToken)
     {
         var snapshot = await _chatService.LoadRoomSnapshotAsync(1, cancellationToken).ConfigureAwait(true);
@@ -705,19 +1986,34 @@ public partial class MainViewModel : ObservableObject
         UpdateTopicLine();
     }
 
-    private async Task LoadChatRoomAsync()
+    private async Task LoadChatRoomAsync(int? loadId = null)
     {
-        if (IsChatLoading)
+        if (loadId is not null && loadId.Value != _activeSessionLoadId)
         {
             return;
         }
 
-        IsChatLoading = true;
+        if (loadId is null && IsChatLoading)
+        {
+            return;
+        }
+
+        var manageLoadingFlag = loadId is null;
+        if (manageLoadingFlag)
+        {
+            IsChatLoading = true;
+        }
+
         ChatStatusLine = string.Empty;
 
         try
         {
             var snapshot = await _chatService.LoadRoomSnapshotAsync(InitialMessageCount).ConfigureAwait(true);
+
+            if (loadId is not null && loadId.Value != _activeSessionLoadId)
+            {
+                return;
+            }
 
             _lastTopicText = snapshot.TopicText;
             _onlineVisibleTotal = snapshot.OnlineVisibleTotal;
@@ -771,11 +2067,17 @@ public partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ChatStatusLine = $"加载失败：{ex.Message}";
+            if (loadId is null || loadId.Value == _activeSessionLoadId)
+            {
+                ChatStatusLine = $"加载失败：{ex.Message}";
+            }
         }
         finally
         {
-            IsChatLoading = false;
+            if (manageLoadingFlag)
+            {
+                IsChatLoading = false;
+            }
         }
     }
 
@@ -808,6 +2110,59 @@ public partial class MainViewModel : ObservableObject
         _hallSessionItem.LastMessageTimeText = SessionListTimeFormat.FormatLastMessageTime(last.CreatedAt);
     }
 
+    private void UpdateDmSessionPreview(string peerId)
+    {
+        if (!_dmSessionItems.TryGetValue(peerId, out var item))
+        {
+            return;
+        }
+
+        if (Messages.Count == 0)
+        {
+            item.Subtitle = "暂无消息";
+            item.LastMessageTimeText = string.Empty;
+            return;
+        }
+
+        var last = Messages[^1];
+        item.Subtitle = last.DisplayText;
+        item.LastMessageTimeText = SessionListTimeFormat.FormatLastMessageTime(last.CreatedAt);
+    }
+
+    private void AppendPrivateMessageItem(
+        PrivateMessageDto message,
+        ChatUserBriefDto? peerProfile,
+        string peerId)
+    {
+        ChatMessageItemViewModel item;
+        try
+        {
+            item = PrivateMessagePresentation.ToItemViewModel(
+                message,
+                peerProfile,
+                BuildSelfIdentityKeys(),
+                _currentUserId,
+                peerId);
+        }
+        catch
+        {
+            var dto = PrivateMessagePresentation.ToChatMessageDto(
+                message,
+                peerProfile,
+                BuildSelfIdentityKeys(),
+                _currentUserId);
+            var isOutgoing = PrivateMessageText.IsFromSelf(
+                message,
+                _currentUserId,
+                peerId,
+                BuildSelfIdentityKeys());
+            item = ChatMessagePresentation.FromDto(dto, BuildSelfIdentityKeys(), isOutgoing);
+        }
+
+        ChatMessageLayout.ApplyContinuationLayout(item, Messages.Count > 0 ? Messages[^1] : null);
+        Messages.Add(item);
+    }
+
     private IEnumerable<string?> BuildSelfIdentityKeys() =>
     [
         _authSession.LoginUserName,
@@ -822,6 +2177,56 @@ public partial class MainViewModel : ObservableObject
         ChatMessageLayout.ApplyContinuationLayout(item, Messages.Count > 0 ? Messages[^1] : null);
         Messages.Add(item);
     }
+
+    private void UpdateDesktopAttentionFromConversations(IReadOnlyList<PrivateConversationDto> conversations)
+    {
+        var dmTotal = 0;
+        foreach (var conversation in conversations)
+        {
+            dmTotal += Math.Max(0, conversation.UnreadCount);
+        }
+
+        ApplyAttentionCountChanges(dmTotal, _trackedSystemUnread);
+    }
+
+    private void UpdateDesktopAttentionFromNotificationCounts(NotificationUnreadCountData? counts)
+    {
+        var systemUnread = counts?.ResolveForApiType(DesktopAttentionPolicy.SystemNotificationApiType) ?? 0;
+        ApplyAttentionCountChanges(_trackedDmUnreadTotal, systemUnread);
+    }
+
+    private void ApplyAttentionCountChanges(int dmUnreadTotal, int systemUnread)
+    {
+        _trackedDmUnreadTotal = dmUnreadTotal;
+        _trackedSystemUnread = systemUnread;
+        RefreshTaskbarAttentionOverlay();
+
+        if (!_attentionBaselineReady)
+        {
+            _previousDmUnreadForFlash = dmUnreadTotal;
+            _previousSystemUnreadForFlash = systemUnread;
+            _attentionBaselineReady = true;
+            return;
+        }
+
+        var dmIncreased = DesktopAttentionPolicy.ShouldFlashForDmUnread(
+            _previousDmUnreadForFlash,
+            dmUnreadTotal);
+        var systemIncreased = DesktopAttentionPolicy.ShouldFlashForSystemUnread(
+            _previousSystemUnreadForFlash,
+            systemUnread);
+
+        _previousDmUnreadForFlash = dmUnreadTotal;
+        _previousSystemUnreadForFlash = systemUnread;
+
+        if (!_isMainWindowActive && (dmIncreased || systemIncreased))
+        {
+            TaskbarAttentionRequested?.Invoke();
+        }
+    }
+
+    private void RefreshTaskbarAttentionOverlay() =>
+        TaskbarAttentionUnreadCount = _trackedDmUnreadTotal + _trackedSystemUnread;
 
     private ChatMessageItemViewModel CreateMessageItem(ChatMessageDto message)
     {
