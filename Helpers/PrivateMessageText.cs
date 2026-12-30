@@ -16,19 +16,43 @@ internal static class PrivateMessageText
             return message.Summary.Trim();
         }
 
+        if (!string.IsNullOrWhiteSpace(message.Preview))
+        {
+            return message.Preview.Trim();
+        }
+
         if (!string.IsNullOrWhiteSpace(message.ContentText))
         {
             return message.ContentText.Trim();
         }
 
-        if (!string.IsNullOrWhiteSpace(message.Content))
+        var markdown = ResolveMarkdown(message);
+        if (!string.IsNullOrWhiteSpace(markdown))
         {
-            return message.Content.Trim();
+            return markdown;
+        }
+
+        return null;
+    }
+
+    public static string? ResolveMarkdown(PrivateMessageDto? message)
+    {
+        if (message is null)
+        {
+            return null;
+        }
+
+        foreach (var candidate in new[] { message.Markdown, message.Md, message.Content })
+        {
+            if (!string.IsNullOrWhiteSpace(candidate))
+            {
+                return ChatMessageContentReader.NormalizeBody(candidate);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(message.ContentHtml))
         {
-            return ChatMessageContentReader.StripHtml(message.ContentHtml);
+            return ChatMessageContentReader.ToDisplayMarkdown(message.ContentHtml);
         }
 
         return null;

@@ -16,13 +16,27 @@ public sealed class ChatBubbleOutline : Decorator
                 new SolidColorBrush(Color.FromRgb(0x20, 0x23, 0x28)),
                 FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty ContentPaddingProperty =
+        DependencyProperty.Register(
+            nameof(ContentPadding),
+            typeof(Thickness),
+            typeof(ChatBubbleOutline),
+            new FrameworkPropertyMetadata(
+                new Thickness(12, 10, 12, 10),
+                FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange));
+
     private const double CornerRadius = 12;
-    private static readonly Thickness ContentPadding = new(12, 10, 12, 10);
 
     public Brush Fill
     {
         get => (Brush)GetValue(FillProperty);
         set => SetValue(FillProperty, value);
+    }
+
+    public Thickness ContentPadding
+    {
+        get => (Thickness)GetValue(ContentPaddingProperty);
+        set => SetValue(ContentPaddingProperty, value);
     }
 
     protected override Size MeasureOverride(Size constraint)
@@ -32,28 +46,30 @@ public sealed class ChatBubbleOutline : Decorator
             return new Size(0, 0);
         }
 
+        var padding = ContentPadding;
         var innerWidth = double.IsPositiveInfinity(constraint.Width)
             ? double.PositiveInfinity
-            : Math.Max(0, constraint.Width - ContentPadding.Left - ContentPadding.Right);
+            : Math.Max(0, constraint.Width - padding.Left - padding.Right);
         var innerHeight = double.IsPositiveInfinity(constraint.Height)
             ? double.PositiveInfinity
-            : Math.Max(0, constraint.Height - ContentPadding.Top - ContentPadding.Bottom);
+            : Math.Max(0, constraint.Height - padding.Top - padding.Bottom);
 
         Child.Measure(new Size(innerWidth, innerHeight));
         return new Size(
-            Child.DesiredSize.Width + ContentPadding.Left + ContentPadding.Right,
-            Child.DesiredSize.Height + ContentPadding.Top + ContentPadding.Bottom);
+            Child.DesiredSize.Width + padding.Left + padding.Right,
+            Child.DesiredSize.Height + padding.Top + padding.Bottom);
     }
 
     protected override Size ArrangeOverride(Size arrangeSize)
     {
         if (Child is not null)
         {
+            var padding = ContentPadding;
             Child.Arrange(new Rect(
-                ContentPadding.Left,
-                ContentPadding.Top,
-                Math.Max(0, arrangeSize.Width - ContentPadding.Left - ContentPadding.Right),
-                Math.Max(0, arrangeSize.Height - ContentPadding.Top - ContentPadding.Bottom)));
+                padding.Left,
+                padding.Top,
+                Math.Max(0, arrangeSize.Width - padding.Left - padding.Right),
+                Math.Max(0, arrangeSize.Height - padding.Top - padding.Bottom)));
         }
 
         return arrangeSize;

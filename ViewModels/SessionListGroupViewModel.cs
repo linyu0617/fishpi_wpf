@@ -22,6 +22,14 @@ public partial class SessionListGroupViewModel : ObservableObject
     [ObservableProperty]
     private bool _isExpanded;
 
+    [ObservableProperty]
+    private int _unreadCount;
+
+    public bool ShowUnreadBadge => UnreadCount > 0;
+
+    public string UnreadBadgeText =>
+        UnreadCount > 99 ? "99+" : UnreadCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     public bool ShowEmptyPlaceholder => IsExpanded && Items.Count == 0;
 
     public void EnsureItemsHooked()
@@ -36,6 +44,12 @@ public partial class SessionListGroupViewModel : ObservableObject
     }
 
     partial void OnIsExpandedChanged(bool value) => OnPropertyChanged(nameof(ShowEmptyPlaceholder));
+
+    partial void OnUnreadCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(ShowUnreadBadge));
+        OnPropertyChanged(nameof(UnreadBadgeText));
+    }
 
     [RelayCommand]
     private void ToggleExpanded() => IsExpanded = !IsExpanded;

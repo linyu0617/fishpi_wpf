@@ -8,6 +8,29 @@ public sealed class ChatTopicData
 {
     [JsonPropertyName("text")]
     public string? Text { get; init; }
+
+    [JsonPropertyName("cost")]
+    public int? Cost { get; init; }
+
+    [JsonPropertyName("revision")]
+    public string? Revision { get; init; }
+}
+
+public sealed class ChatTopicUpdateResult
+{
+    public bool Success { get; init; }
+
+    public string? TopicText { get; init; }
+
+    public int? Cost { get; init; }
+
+    public string? ErrorMessage { get; init; }
+
+    public static ChatTopicUpdateResult Ok(string? topicText, int? cost) =>
+        new() { Success = true, TopicText = topicText, Cost = cost };
+
+    public static ChatTopicUpdateResult Fail(string message) =>
+        new() { ErrorMessage = message };
 }
 
 public sealed class ChatMessagesData
@@ -47,6 +70,12 @@ public sealed class ChatMessageDto
 
     [JsonPropertyName("contentHtml")]
     public string? ContentHtml { get; init; }
+
+    [JsonPropertyName("md")]
+    public string? Md { get; init; }
+
+    [JsonPropertyName("markdown")]
+    public string? Markdown { get; init; }
 
     [JsonPropertyName("card")]
     public JsonElement Card { get; init; }
@@ -109,13 +138,23 @@ public sealed class ChatOnlineUsersData
     [JsonPropertyName("list")]
     public List<ChatUserBriefDto>? List { get; init; }
 
+    [JsonPropertyName("users")]
+    public List<ChatUserBriefDto>? Users { get; init; }
+
+    [JsonPropertyName("items")]
+    public List<ChatUserBriefDto>? Items { get; init; }
+
     [JsonPropertyName("pagination")]
     public ChatPaginationDto? Pagination { get; init; }
 
     [JsonPropertyName("hasMore")]
     public bool? HasMore { get; init; }
+
+    public IReadOnlyList<ChatUserBriefDto> EffectiveUsers =>
+        (IReadOnlyList<ChatUserBriefDto>)(List ?? Users ?? Items ?? new List<ChatUserBriefDto>());
 }
 
+[JsonConverter(typeof(FlexibleChatUserBriefJsonConverter))]
 public sealed class ChatUserBriefDto
 {
     [JsonPropertyName("id")]
@@ -134,6 +173,28 @@ public sealed class ChatUserBriefDto
 
     [JsonPropertyName("userNickname")]
     public string? UserNickname { get; init; }
+
+    [JsonPropertyName("nickname")]
+    public string? Nickname { get; init; }
+
+    [JsonPropertyName("displayName")]
+    public string? DisplayName { get; init; }
+
+    public string? EffectiveNickname =>
+        FirstNonEmpty(UserNickname, Nickname, DisplayName);
+
+    private static string? FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value.Trim();
+            }
+        }
+
+        return null;
+    }
 }
 
 public sealed class ChatPaginationDto

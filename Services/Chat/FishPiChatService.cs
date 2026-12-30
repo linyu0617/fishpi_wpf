@@ -149,9 +149,11 @@ public sealed class FishPiChatService : IFishPiChatService
     public async Task<ChatSendResult> SendMessageAsync(
         string content,
         string idempotencyKey,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? replyToMessageId = null)
     {
         var text = content.Trim();
+        var replyId = string.IsNullOrWhiteSpace(replyToMessageId) ? null : replyToMessageId.Trim();
         if (text.Length == 0)
         {
             return ChatSendResult.Fail("消息不能为空。");
@@ -162,11 +164,20 @@ public sealed class FishPiChatService : IFishPiChatService
             return ChatSendResult.Fail("消息过长（最多 4096 字符）。");
         }
 
+        if (replyId is not null && (replyId.Length > 32 || !replyId.All(char.IsDigit)))
+        {
+            return ChatSendResult.Fail("引用消息编号不合法。");
+        }
+
         var body = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["content"] = text,
             ["client"] = "FishPi.Desktop/0.1"
         };
+        if (replyId is not null)
+        {
+            body["replyToMessageId"] = replyId;
+        }
 
         var response = await _api
             .PostJsonAsync<ChatSendData>("api/v3/chat/messages", body, idempotencyKey, cancellationToken)
@@ -207,7 +218,7 @@ public sealed class FishPiChatService : IFishPiChatService
             }
 
             var data = response.Data;
-            var list = data?.List;
+            var list = data?.EffectiveUsers;
             if (list is null || list.Count == 0)
             {
                 break;
@@ -237,5 +248,36 @@ public sealed class FishPiChatService : IFishPiChatService
         return merged.Values
             .OrderBy(static u => u.UserName, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    public async Task<ChatTopicUpdateResult> UpdateTopicAsync(
+        string topicText,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default)
+    {
+        var text = topicText.Trim();
+        if (text.Length == 0)
+        {
+            return ChatTopicUpdateResult.Fail("话题不能为空。");
+        }
+
+        if (text.Length > 64)
+        {
+            return ChatTopicUpdateResult.Fail("话题最多 64 个字符。");
+        }
+
+        var body = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["text"] = text,
+        };
+        var response = await _api
+            .PutJsonAsync<ChatTopicData>("api/v3/chat/topic", body, idempotencyKey, cancellationToken)
+            .ConfigureAwait(false);
+        if (!response.IsSuccess)
+        {
+            return ChatTopicUpdateResult.Fail(response.ErrorMessage ?? "修改话题失败。");
+        }
+
+        return ChatTopicUpdateResult.Ok(response.Data?.Text ?? text, response.Data?.Cost);
     }
 }

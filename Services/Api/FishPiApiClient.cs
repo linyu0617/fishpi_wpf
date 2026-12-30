@@ -123,11 +123,28 @@ public sealed class FishPiApiClient
             (int)response.StatusCode);
     }
 
-    public async Task<FishPiApiCallResult<T>> PostJsonAsync<T>(
+    public Task<FishPiApiCallResult<T>> PostJsonAsync<T>(
         string relativePath,
         object body,
         string idempotencyKey,
         CancellationToken cancellationToken = default)
+        where T : class =>
+        SendJsonAsync<T>(HttpMethod.Post, relativePath, body, idempotencyKey, cancellationToken);
+
+    public Task<FishPiApiCallResult<T>> PutJsonAsync<T>(
+        string relativePath,
+        object body,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default)
+        where T : class =>
+        SendJsonAsync<T>(HttpMethod.Put, relativePath, body, idempotencyKey, cancellationToken);
+
+    private async Task<FishPiApiCallResult<T>> SendJsonAsync<T>(
+        HttpMethod method,
+        string relativePath,
+        object body,
+        string idempotencyKey,
+        CancellationToken cancellationToken)
         where T : class
     {
         await _accessTokenCoordinator.EnsureValidAccessTokenAsync(cancellationToken).ConfigureAwait(false);
@@ -142,7 +159,7 @@ public sealed class FishPiApiClient
             return FishPiApiCallResult<T>.Fail("缺少 Idempotency-Key。");
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, relativePath)
+        using var request = new HttpRequestMessage(method, relativePath)
         {
             Content = JsonContent.Create(body, options: JsonOptions)
         };

@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using FishPi.Desktop.Helpers;
 using FishPi.Desktop.Services.Media;
 
@@ -11,9 +10,13 @@ namespace FishPi.Desktop.Views.Controls;
 public sealed class ChatInlineEmojiChip : Grid
 {
     private static readonly Brush FallbackLabelBrush = new SolidColorBrush(Color.FromRgb(0xB0, 0xB0, 0xB5));
+    private static readonly FontFamily FallbackTextFont = new("Microsoft YaHei UI, Segoe UI");
+    private static readonly FontFamily FallbackEmojiFont = new("Segoe UI Emoji, Segoe UI Symbol");
 
     private readonly Image _image;
     private readonly TextBlock _fallback;
+    private GifImageAnimator? _gifAnimator;
+    private int _loadSerial;
 
     public static readonly DependencyProperty ImageUrlProperty =
         DependencyProperty.Register(
@@ -51,13 +54,14 @@ public sealed class ChatInlineEmojiChip : Grid
         {
             Width = 22,
             Height = 22,
+            Stretch = Stretch.Uniform,
             Visibility = Visibility.Collapsed,
         };
         RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.HighQuality);
 
         _fallback = new TextBlock
         {
-            FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI"),
+            FontFamily = FallbackTextFont,
             FontSize = 11,
             Foreground = FallbackLabelBrush,
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -72,17 +76,15 @@ public sealed class ChatInlineEmojiChip : Grid
         Loaded += (_, _) => _ = LoadAsync();
         Unloaded += (_, _) =>
         {
-            _image.Source = null;
-            _image.Visibility = Visibility.Collapsed;
-            _fallback.Visibility = Visibility.Collapsed;
+            _loadSerial++;
+            ClearPresentation();
         };
     }
 
     private async Task LoadAsync()
     {
-        _image.Visibility = Visibility.Collapsed;
-        _fallback.Visibility = Visibility.Collapsed;
-        _image.Source = null;
+        var serial = ++_loadSerial;
+        ClearPresentation();
 
         var loader = ChatImageLoader.Current;
         if (loader is null)
@@ -93,7 +95,31 @@ public sealed class ChatInlineEmojiChip : Grid
 
         foreach (var candidate in GetCandidateUrls())
         {
-            var bitmap = await loader.GetEmojiBitmapAsync(candidate).ConfigureAwait(true);
+            var bytes = await loader.GetEmojiBytesAsync(candidate).ConfigureAwait(true);
+            if (serial != _loadSerial || !IsLoaded)
+            {
+                return;
+            }
+
+            if (bytes is null)
+            {
+                continue;
+            }
+
+            if (GifImageAnimator.IsGif(bytes))
+            {
+                _gifAnimator = new GifImageAnimator(_image);
+                _gifAnimator.Start(bytes);
+                _image.Visibility = Visibility.Visible;
+                return;
+            }
+
+            var bitmap = await DecodeBitmapAsync(bytes).ConfigureAwait(true);
+            if (serial != _loadSerial || !IsLoaded)
+            {
+                return;
+            }
+
             if (bitmap is null)
             {
                 continue;
@@ -105,6 +131,17 @@ public sealed class ChatInlineEmojiChip : Grid
         }
 
         ShowAliasFallback();
+    }
+
+    private static async Task<System.Windows.Media.Imaging.BitmapImage?> DecodeBitmapAsync(byte[] bytes)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            return ChatImageLoader.CreateBitmapFromBytes(bytes, 48);
+        }
+
+        return await dispatcher.InvokeAsync(() => ChatImageLoader.CreateBitmapFromBytes(bytes, 48)).Task.ConfigureAwait(true);
     }
 
     private IReadOnlyList<string> GetCandidateUrls()
@@ -159,13 +196,26 @@ public sealed class ChatInlineEmojiChip : Grid
     private void ShowAliasFallback()
     {
         var glyph = FallbackGlyph;
-        if (string.IsNullOrWhiteSpace(glyph) || ColoredEmojiPreview.IsEmojiGrapheme(glyph))
+        if (string.IsNullOrWhiteSpace(glyph))
         {
             return;
         }
 
+        var isEmoji = ColoredEmojiPreview.IsEmojiGrapheme(glyph);
+        _fallback.FontFamily = isEmoji ? FallbackEmojiFont : FallbackTextFont;
+        _fallback.FontSize = isEmoji ? 16 : 11;
+        _fallback.Foreground = isEmoji ? Brushes.White : FallbackLabelBrush;
         _fallback.Text = glyph;
         _fallback.Visibility = Visibility.Visible;
+    }
+
+    private void ClearPresentation()
+    {
+        _gifAnimator?.Stop();
+        _gifAnimator = null;
+        _image.Source = null;
+        _image.Visibility = Visibility.Collapsed;
+        _fallback.Visibility = Visibility.Collapsed;
     }
 
     private static void OnImageUrlChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

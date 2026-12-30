@@ -133,17 +133,6 @@ public sealed class FishPiNotificationService : IFishPiNotificationService
 
     public async Task<NotificationUnreadCountData?> GetUnreadCountsAsync(CancellationToken cancellationToken = default)
     {
-        var response = await _api
-            .GetAsync<NotificationUnreadCountData>(
-                "api/v3/me/notifications/unread-count",
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        if (response.IsSuccess && response.Data is not null)
-        {
-            return response.Data;
-        }
-
         var raw = await _api
             .GetContentAsync("api/v3/me/notifications/unread-count", cancellationToken)
             .ConfigureAwait(false);
@@ -152,21 +141,7 @@ public sealed class FishPiNotificationService : IFishPiNotificationService
             return null;
         }
 
-        try
-        {
-            using var doc = JsonDocument.Parse(raw.Data);
-            var dataEl = doc.RootElement;
-            if (dataEl.TryGetProperty("data", out var wrapped))
-            {
-                dataEl = wrapped;
-            }
-
-            return JsonSerializer.Deserialize<NotificationUnreadCountData>(dataEl.GetRawText(), FishPiApiJson.Options);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        return NotificationUnreadCountParser.TryParse(raw.Data);
     }
 
     public async Task<bool> MarkChannelReadAsync(

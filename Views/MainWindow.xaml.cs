@@ -21,12 +21,16 @@ public partial class MainWindow : Window
     private const double ComposerDefaultHeight = 88;
     private const double ComposerHeightWithAttachment = 156;
     private const double ComposerToolsPanelWidth = 280;
+    private const double HallSettingsPanelWidth = 320;
+    private const double BreezemoonPanelWidth = 420;
 
     private readonly MainViewModel _viewModel;
     private bool _scrollToEndScheduled;
     private bool _pinChatScrollToBottom = true;
     private ScrollViewer? _messagesScrollViewer;
     private bool _isComposerToolsPanelOpen;
+    private bool _isHallSettingsPanelOpen;
+    private bool _isBreezemoonPanelOpen;
     private bool _isResizingComposer;
     private double _composerResizeStartY;
     private double _composerResizeStartHeight;
@@ -34,6 +38,7 @@ public partial class MainWindow : Window
     private bool _composerExpandedForAttachment;
     private int _composerMentionStartIndex = -1;
     private bool _suppressComposerMentionSync;
+    private bool _composerIsComposing;
     private TaskbarItemInfo? _taskbarItemInfo;
     private static readonly ImageSource UnreadTaskbarOverlay = CreateUnreadTaskbarOverlay();
 
@@ -46,7 +51,16 @@ public partial class MainWindow : Window
         _taskbarItemInfo = new TaskbarItemInfo();
         TaskbarItemInfo = _taskbarItemInfo;
 
-        StateChanged += (_, _) => UpdateMaximizeChromeGlyph();
+        StateChanged += (_, _) =>
+        {
+            UpdateMaximizeChromeGlyph();
+            _viewModel.NotifyMainWindowMinimized(WindowState == WindowState.Minimized);
+            if (WindowState != WindowState.Minimized && IsActive)
+            {
+                _viewModel.NotifyMainWindowActivated();
+                TaskbarAttention.StopFlash(this);
+            }
+        };
         Activated += (_, _) =>
         {
             _viewModel.NotifyMainWindowActivated();
@@ -54,6 +68,7 @@ public partial class MainWindow : Window
         };
         Deactivated += (_, _) => _viewModel.NotifyMainWindowDeactivated();
         _viewModel.TaskbarAttentionRequested += OnTaskbarAttentionRequested;
+        _viewModel.TaskbarAttentionCleared += OnTaskbarAttentionCleared;
 
         ((INotifyCollectionChanged)_viewModel.Messages).CollectionChanged += OnMessagesCollectionChanged;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -73,6 +88,14 @@ public partial class MainWindow : Window
         };
 
         _viewModel.RequestInsertComposerMention += InsertComposerMentionAtEnd;
+        _viewModel.RequestFocusComposer += ScheduleComposerFocus;
+
+        TextCompositionManager.AddPreviewTextInputStartHandler(
+            ComposerTextBox,
+            ComposerTextBox_PreviewTextInputStart);
+        TextCompositionManager.AddPreviewTextInputHandler(
+            ComposerTextBox,
+            ComposerTextBox_PreviewTextInput);
     }
 
     private void UpdateMaximizeChromeGlyph() =>
@@ -83,7 +106,9 @@ public partial class MainWindow : Window
         ((INotifyCollectionChanged)_viewModel.Messages).CollectionChanged -= OnMessagesCollectionChanged;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _viewModel.RequestInsertComposerMention -= InsertComposerMentionAtEnd;
+        _viewModel.RequestFocusComposer -= ScheduleComposerFocus;
         _viewModel.TaskbarAttentionRequested -= OnTaskbarAttentionRequested;
+        _viewModel.TaskbarAttentionCleared -= OnTaskbarAttentionCleared;
         TaskbarAttention.StopFlash(this);
         _viewModel.StopMessagePolling();
     }
@@ -107,9 +132,26 @@ public partial class MainWindow : Window
         }
 
         if (e.PropertyName is nameof(MainViewModel.ComposerAttachmentPreview)
-            or nameof(MainViewModel.HasComposerAttachmentPreview))
+            or nameof(MainViewModel.HasComposerAttachmentPreview)
+            or nameof(MainViewModel.HasComposerQuote))
         {
             ApplyComposerHeightForAttachment();
+        }
+
+        if (e.PropertyName == nameof(MainViewModel.IsHallChatSession) && !_viewModel.IsHallChatSession)
+        {
+            CloseHallSettingsPanel();
+        }
+
+        if (e.PropertyName == nameof(MainViewModel.IsChatModule) && !_viewModel.IsChatModule)
+        {
+            CloseBreezemoonPanel();
+        }
+
+        if (e.PropertyName == nameof(MainViewModel.IsChatAuthorProfileOpen) && _viewModel.IsChatAuthorProfileOpen)
+        {
+            CloseHallSettingsPanel();
+            CloseBreezemoonPanel();
         }
     }
 
@@ -123,8 +165,13 @@ public partial class MainWindow : Window
                     return;
                 }
 
-                window.ComposerTextBox.Focus();
-                Keyboard.Focus(window.ComposerTextBox);
+                window.ComposerTextBox.IsReadOnly = false;
+                window.ComposerTextBox.IsEnabled = true;
+                if (!window.ComposerTextBox.IsKeyboardFocusWithin)
+                {
+                    window.ComposerTextBox.Focus();
+                    Keyboard.Focus(window.ComposerTextBox);
+                }
             },
             DispatcherPriority.Input,
             this);
@@ -256,7 +303,7 @@ public partial class MainWindow : Window
 
     private void ApplyComposerHeightForAttachment()
     {
-        if (_viewModel.HasComposerAttachmentPreview)
+        if (_viewModel.HasComposerAttachmentPreview || _viewModel.HasComposerQuote)
         {
             if (!_composerExpandedForAttachment)
             {
@@ -297,8 +344,46 @@ public partial class MainWindow : Window
         }
         else
         {
+            CloseHallSettingsPanel();
+            CloseBreezemoonPanel();
             OpenComposerToolsPanel();
         }
+    }
+
+    private void BreezemoonButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_viewModel.IsChatModule)
+        {
+            return;
+        }
+
+        if (_isBreezemoonPanelOpen)
+        {
+            CloseBreezemoonPanel();
+            return;
+        }
+
+        CloseComposerToolsPanel();
+        CloseHallSettingsPanel();
+        OpenBreezemoonPanel();
+    }
+
+    private void HallSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_viewModel.IsHallChatSession)
+        {
+            return;
+        }
+
+        if (_isHallSettingsPanelOpen)
+        {
+            CloseHallSettingsPanel();
+            return;
+        }
+
+        CloseComposerToolsPanel();
+        CloseBreezemoonPanel();
+        OpenHallSettingsPanel();
     }
 
     private void ComposerToolsSidePanelBackdrop_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -307,6 +392,28 @@ public partial class MainWindow : Window
         {
             CloseComposerToolsPanel();
         }
+
+        if (_isHallSettingsPanelOpen)
+        {
+            CloseHallSettingsPanel();
+        }
+
+        if (_isBreezemoonPanelOpen)
+        {
+            CloseBreezemoonPanel();
+        }
+    }
+
+    private void BreezemoonSidePanelClose_Click(object sender, RoutedEventArgs e)
+    {
+        CloseBreezemoonPanel();
+        e.Handled = true;
+    }
+
+    private void HallSettingsSidePanelClose_Click(object sender, RoutedEventArgs e)
+    {
+        CloseHallSettingsPanel();
+        e.Handled = true;
     }
 
     private void ComposerToolsSidePanelClose_Click(object sender, RoutedEventArgs e)
@@ -340,7 +447,10 @@ public partial class MainWindow : Window
         }
 
         _isComposerToolsPanelOpen = false;
-        ComposerToolsSidePanelBackdrop.Visibility = Visibility.Collapsed;
+        if (!_isHallSettingsPanelOpen && !_isBreezemoonPanelOpen)
+        {
+            ComposerToolsSidePanelBackdrop.Visibility = Visibility.Collapsed;
+        }
 
         var animation = new DoubleAnimation
         {
@@ -361,8 +471,119 @@ public partial class MainWindow : Window
         ComposerToolsSidePanelTransform.BeginAnimation(TranslateTransform.XProperty, animation);
     }
 
+    private void OpenHallSettingsPanel()
+    {
+        _viewModel.HallSettingsPanel.ApplyRoomHeader(
+            _viewModel.ChatHeaderLine,
+            _viewModel.HallTopicText,
+            _viewModel.ChatOnlineVisibleCount);
+        _viewModel.HallSettingsPanel.ApplyChatNicknameHints(_viewModel.Messages);
+        _ = _viewModel.HallSettingsPanel.LoadCommand.ExecuteAsync(null);
+
+        _isHallSettingsPanelOpen = true;
+        ComposerToolsSidePanelBackdrop.Visibility = Visibility.Visible;
+        HallSettingsSidePanel.Visibility = Visibility.Visible;
+        HallSettingsSidePanelTransform.X = HallSettingsPanelWidth;
+
+        var animation = new DoubleAnimation
+        {
+            From = HallSettingsPanelWidth,
+            To = 0,
+            Duration = TimeSpan.FromMilliseconds(240),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        };
+        HallSettingsSidePanelTransform.BeginAnimation(TranslateTransform.XProperty, animation);
+    }
+
+    private void CloseHallSettingsPanel()
+    {
+        if (!_isHallSettingsPanelOpen)
+        {
+            return;
+        }
+
+        _isHallSettingsPanelOpen = false;
+        if (!_isComposerToolsPanelOpen && !_isBreezemoonPanelOpen)
+        {
+            ComposerToolsSidePanelBackdrop.Visibility = Visibility.Collapsed;
+        }
+
+        var animation = new DoubleAnimation
+        {
+            From = HallSettingsSidePanelTransform.X,
+            To = HallSettingsPanelWidth,
+            Duration = TimeSpan.FromMilliseconds(200),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
+        };
+        animation.Completed += (_, _) =>
+        {
+            if (!_isHallSettingsPanelOpen)
+            {
+                HallSettingsSidePanel.Visibility = Visibility.Collapsed;
+                HallSettingsSidePanelTransform.BeginAnimation(TranslateTransform.XProperty, null);
+                HallSettingsSidePanelTransform.X = HallSettingsPanelWidth;
+            }
+        };
+        HallSettingsSidePanelTransform.BeginAnimation(TranslateTransform.XProperty, animation);
+    }
+
+    private void OpenBreezemoonPanel()
+    {
+        _ = _viewModel.BreezemoonPanel.LoadCommand.ExecuteAsync(null);
+
+        _isBreezemoonPanelOpen = true;
+        ComposerToolsSidePanelBackdrop.Visibility = Visibility.Visible;
+        BreezemoonSidePanel.Visibility = Visibility.Visible;
+        BreezemoonSidePanelTransform.X = BreezemoonPanelWidth;
+
+        var animation = new DoubleAnimation
+        {
+            From = BreezemoonPanelWidth,
+            To = 0,
+            Duration = TimeSpan.FromMilliseconds(240),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        };
+        BreezemoonSidePanelTransform.BeginAnimation(TranslateTransform.XProperty, animation);
+    }
+
+    private void CloseBreezemoonPanel()
+    {
+        if (!_isBreezemoonPanelOpen)
+        {
+            return;
+        }
+
+        _isBreezemoonPanelOpen = false;
+        if (!_isComposerToolsPanelOpen && !_isHallSettingsPanelOpen)
+        {
+            ComposerToolsSidePanelBackdrop.Visibility = Visibility.Collapsed;
+        }
+
+        var animation = new DoubleAnimation
+        {
+            From = BreezemoonSidePanelTransform.X,
+            To = BreezemoonPanelWidth,
+            Duration = TimeSpan.FromMilliseconds(200),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
+        };
+        animation.Completed += (_, _) =>
+        {
+            if (!_isBreezemoonPanelOpen)
+            {
+                BreezemoonSidePanel.Visibility = Visibility.Collapsed;
+                BreezemoonSidePanelTransform.BeginAnimation(TranslateTransform.XProperty, null);
+                BreezemoonSidePanelTransform.X = BreezemoonPanelWidth;
+            }
+        };
+        BreezemoonSidePanelTransform.BeginAnimation(TranslateTransform.XProperty, animation);
+    }
+
+    private void ComposerSendButton_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
+        UpdateComposerDraftBinding();
+
     private void SendScheduleButton_Click(object sender, RoutedEventArgs e)
     {
+        UpdateComposerDraftBinding();
         if (!_viewModel.HasComposerText || _viewModel.IsSending)
         {
             return;
@@ -383,11 +604,17 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_composerIsComposing || e.Key == Key.ImeProcessed)
+        {
+            return;
+        }
+
         if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None)
         {
             return;
         }
 
+        UpdateComposerDraftBinding();
         if (_viewModel.SendMessageCommand.CanExecute(null))
         {
             _viewModel.SendMessageCommand.Execute(null);
@@ -397,12 +624,68 @@ public partial class MainWindow : Window
 
     private void ComposerTextBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (_suppressComposerMentionSync || _viewModel.IsSending)
+        if (!_composerIsComposing)
+        {
+            UpdateComposerDraftBinding();
+        }
+
+        if (_suppressComposerMentionSync || _composerIsComposing)
         {
             return;
         }
 
         SyncComposerMentionPopup();
+    }
+
+    private void ComposerTextBox_PreviewTextInputStart(object sender, TextCompositionEventArgs e) =>
+        _composerIsComposing = true;
+
+    private void ComposerTextBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        _composerIsComposing = false;
+        UpdateComposerDraftBinding();
+        if (!_suppressComposerMentionSync)
+        {
+            SyncComposerMentionPopup();
+        }
+    }
+
+    private void ComposerTextBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        _composerIsComposing = false;
+        UpdateComposerDraftBinding();
+
+        if (e.NewFocus is not DependencyObject next)
+        {
+            return;
+        }
+
+        if (ComposerMentionPopup.IsOpen && IsDescendantOf(ComposerMentionPanel, next))
+        {
+            ScheduleComposerFocus();
+            return;
+        }
+
+        if (ComposerEmojiPopup.IsOpen && IsDescendantOf(ComposerEmojiPanel, next))
+        {
+            ScheduleComposerFocus();
+        }
+    }
+
+    private void UpdateComposerDraftBinding() =>
+        ComposerTextBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+
+    private static bool IsDescendantOf(DependencyObject ancestor, DependencyObject node)
+    {
+        for (var current = node; current is not null; current = VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, ancestor))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void ComposerMentionPopup_Closed(object? sender, EventArgs e)
@@ -453,13 +736,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        var text = ComposerShortcutMessages.Format("red-packet");
-        if (string.IsNullOrEmpty(text))
+        if (_viewModel.SendHallRedPacketCommand.CanExecute(null))
         {
-            return;
+            _viewModel.SendHallRedPacketCommand.Execute(null);
         }
-
-        InsertComposerText(text);
     }
 
     private async void ComposerScreenshotButton_Click(object sender, RoutedEventArgs e)
@@ -548,6 +828,8 @@ public partial class MainWindow : Window
         {
             _ = _viewModel.ComposerMentionPanel.EnsureLoadedAsync();
         }
+
+        ScheduleComposerFocus();
     }
 
     private void InsertComposerMentionAtEnd(string userName)
@@ -635,6 +917,8 @@ public partial class MainWindow : Window
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
     private void OnTaskbarAttentionRequested() => TaskbarAttention.StartFlash(this);
+
+    private void OnTaskbarAttentionCleared() => TaskbarAttention.StopFlash(this);
 
     private void UpdateTaskbarUnreadOverlay()
     {

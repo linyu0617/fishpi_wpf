@@ -9,6 +9,7 @@ namespace FishPi.Desktop.Views.Controls;
 public partial class ChatMessageImageThumbnail : UserControl
 {
     private GifImageAnimator? _gifAnimator;
+    private int _loadSerial;
     public static readonly DependencyProperty ImageUrlProperty =
         DependencyProperty.Register(
             nameof(ImageUrl),
@@ -26,7 +27,21 @@ public partial class ChatMessageImageThumbnail : UserControl
     {
         InitializeComponent();
         Loaded += (_, _) => _ = LoadThumbnailAsync();
-        Unloaded += (_, _) => ClearImagePresentation();
+        Unloaded += (_, _) =>
+        {
+            _loadSerial++;
+            ClearImagePresentation();
+        };
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible &&
+                IsLoaded &&
+                ThumbnailImage.Source is null &&
+                LoadingOverlay.Visibility != Visibility.Visible)
+            {
+                _ = LoadThumbnailAsync();
+            }
+        };
     }
 
     private static void OnImageUrlChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -39,19 +54,26 @@ public partial class ChatMessageImageThumbnail : UserControl
 
     private async Task LoadThumbnailAsync()
     {
+        var serial = ++_loadSerial;
         LoadingOverlay.Visibility = Visibility.Visible;
         FailedOverlay.Visibility = Visibility.Collapsed;
         ClearImagePresentation();
 
         var loader = ChatImageLoader.Current;
-        if (loader is null || string.IsNullOrWhiteSpace(ImageUrl))
+        var imageUrl = ImageUrl;
+        if (loader is null || string.IsNullOrWhiteSpace(imageUrl))
         {
             LoadingOverlay.Visibility = Visibility.Collapsed;
             FailedOverlay.Visibility = Visibility.Visible;
             return;
         }
 
-        var bytes = await loader.GetImageBytesAsync(ImageUrl).ConfigureAwait(true);
+        var bytes = await loader.GetImageBytesAsync(imageUrl).ConfigureAwait(true);
+        if (serial != _loadSerial || !IsLoaded)
+        {
+            return;
+        }
+
         LoadingOverlay.Visibility = Visibility.Collapsed;
         if (bytes is null)
         {

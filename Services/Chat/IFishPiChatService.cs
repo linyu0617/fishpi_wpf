@@ -15,7 +15,13 @@ public interface IFishPiChatService
     Task<ChatSendResult> SendMessageAsync(
         string content,
         string idempotencyKey,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        string? replyToMessageId = null);
 
     Task<IReadOnlyList<ChatUserBriefDto>> GetOnlineUsersAsync(CancellationToken cancellationToken = default);
+
+    Task<ChatTopicUpdateResult> UpdateTopicAsync(
+        string topicText,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default);
 }

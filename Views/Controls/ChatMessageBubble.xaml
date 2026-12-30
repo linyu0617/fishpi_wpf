@@ -6,6 +6,43 @@
              HorizontalAlignment="Stretch"
              HorizontalContentAlignment="Stretch">
     <UserControl.Resources>
+        <Style x:Key="RedPacketGestureButton" TargetType="Button">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Margin" Value="0,0,5,0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI, Segoe UI" />
+            <Setter Property="Foreground" Value="#FF1D4ED8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="#FFF4F8FF" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="GestureBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="#FFD6E6FF"
+                                BorderThickness="1.5"
+                                CornerRadius="19">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="GestureBd" Property="Background" Value="#FFFFF4C8" />
+                                <Setter TargetName="GestureBd" Property="BorderBrush" Value="#FFF6D27A" />
+                                <Setter Property="Foreground" Value="#FF1E3A8A" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="GestureBd" Property="Background" Value="#FFFFE08A" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="ChatAvatarButton"
                TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
@@ -28,6 +65,10 @@
                 <DataTrigger Binding="{Binding IsOutgoing}" Value="True">
                     <Setter Property="Fill" Value="#FF1B2F52" />
                     <Setter Property="HorizontalAlignment" Value="Right" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsRedPacketKind}" Value="True">
+                    <Setter Property="Fill" Value="{Binding RedPacketBubbleBrush}" />
+                    <Setter Property="ContentPadding" Value="0" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -97,7 +138,7 @@
                 </Border>
             </Button>
 
-            <StackPanel MaxWidth="520"
+            <StackPanel MaxWidth="596"
                         VerticalAlignment="Top">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
@@ -147,7 +188,185 @@
                     </TextBlock>
                 </StackPanel>
 
-                <controls:ChatBubbleOutline MaxWidth="520">
+                <DockPanel x:Name="RepeatHoverHost"
+                           Background="Transparent"
+                           MouseEnter="RepeatHoverHost_OnMouseEnter"
+                           MouseLeave="RepeatHoverHost_OnMouseLeave">
+                    <Button x:Name="OutgoingQuoteChatMessageButton"
+                            DockPanel.Dock="Left"
+                            Width="28"
+                            Height="28"
+                            Margin="0,0,6,0"
+                            VerticalAlignment="Center"
+                            Padding="0"
+                            Cursor="Hand"
+                            Focusable="False"
+                            FocusVisualStyle="{x:Null}"
+                            ToolTip="引用这条消息"
+                            Command="{Binding DataContext.QuoteChatMessageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="Opacity" Value="0" />
+                                <Setter Property="IsHitTestVisible" Value="False" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}"
+                                                    CornerRadius="14">
+                                                <ContentPresenter HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsOutgoing}" Value="True" />
+                                            <Condition Binding="{Binding CanQuote}" Value="True" />
+                                            <Condition Binding="{Binding DataContext.IsHallChatSession, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <Grid>
+                            <Image x:Name="OutgoingQuoteChatMessageIcon"
+                                   Width="22"
+                                   Height="22"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock x:Name="OutgoingQuoteChatMessageFallback"
+                                       Text="❝"
+                                       FontSize="16"
+                                       Foreground="#FFB0B0B5"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <StackPanel DockPanel.Dock="Right"
+                                Orientation="Horizontal">
+                    <Button x:Name="RepeatChatMessageButton"
+                            Width="28"
+                            Height="28"
+                            Margin="6,0,0,0"
+                            VerticalAlignment="Center"
+                            Padding="0"
+                            Cursor="Hand"
+                            Focusable="False"
+                            FocusVisualStyle="{x:Null}"
+                            ToolTip="复读这条消息"
+                            Command="{Binding DataContext.RepeatChatMessageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="Opacity" Value="0" />
+                                <Setter Property="IsHitTestVisible" Value="False" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="RepeatBd"
+                                                    Background="{TemplateBinding Background}"
+                                                    CornerRadius="14">
+                                                <ContentPresenter HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="RepeatBd" Property="Background" Value="#332A2B31" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CanRepeat}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <Grid>
+                            <Image x:Name="RepeatChatMessageIcon"
+                                   Width="24"
+                                   Height="24"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock x:Name="RepeatChatMessageFallback"
+                                       Text="+1"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="#FFB0B0B5"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="QuoteChatMessageButton"
+                            Width="28"
+                            Height="28"
+                            Margin="4,0,0,0"
+                            VerticalAlignment="Center"
+                            Padding="0"
+                            Cursor="Hand"
+                            Focusable="False"
+                            FocusVisualStyle="{x:Null}"
+                            ToolTip="引用这条消息"
+                            Command="{Binding DataContext.QuoteChatMessageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="Opacity" Value="0" />
+                                <Setter Property="IsHitTestVisible" Value="False" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}"
+                                                    CornerRadius="14">
+                                                <ContentPresenter HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsOutgoing}" Value="False" />
+                                            <Condition Binding="{Binding CanQuote}" Value="True" />
+                                            <Condition Binding="{Binding DataContext.IsHallChatSession, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <Grid>
+                            <Image x:Name="QuoteChatMessageIcon"
+                                   Width="22"
+                                   Height="22"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock x:Name="QuoteChatMessageFallback"
+                                       Text="❝"
+                                       FontSize="16"
+                                       Foreground="#FFB0B0B5"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    </StackPanel>
+                    <controls:ChatBubbleOutline MaxWidth="520">
                     <StackPanel>
                         <Grid Margin="0,0,0,8">
                             <Grid.Style>
@@ -194,7 +413,7 @@
                                 <Style TargetType="Border">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsCardKind}" Value="True">
+                                        <DataTrigger Binding="{Binding IsGenericCardKind}" Value="True">
                                             <Setter Property="Visibility" Value="Visible" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -212,6 +431,131 @@
                             </StackPanel>
                         </Border>
 
+                        <Border CornerRadius="10"
+                                ClipToBounds="True"
+                                Width="{Binding RedPacketCardWidth}"
+                                Cursor="Hand"
+                                MouseLeftButtonUp="RedPacketCard_OnMouseLeftButtonUp">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Setter Property="Background" Value="{Binding RedPacketCardBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsRedPacketKind}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsRedPacketMuted}" Value="True">
+                                            <Setter Property="Background" Value="{Binding RedPacketMutedBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <DockPanel Margin="14,13,10,12">
+                                    <Border Width="44"
+                                            Height="44"
+                                            CornerRadius="22"
+                                            Background="{Binding RedPacketAccentBrush}"
+                                            Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding RedPacketGlyph}"
+                                                   FontSize="18"
+                                                   FontWeight="Bold"
+                                                   Foreground="{Binding RedPacketIconForegroundBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel DockPanel.Dock="Right"
+                                                Orientation="Horizontal"
+                                                VerticalAlignment="Center"
+                                                Margin="8,0,0,0">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ShowRockPaperScissorsGestures}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <Button Tag="0"
+                                                ToolTip="石头"
+                                                Style="{StaticResource RedPacketGestureButton}"
+                                                Click="RockPaperScissorsGesture_OnClick">
+                                            <controls:RpsGestureIcon Gesture="0"
+                                                                     Width="26"
+                                                                     Height="26"
+                                                                     IconFill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        </Button>
+                                        <Button Tag="1"
+                                                ToolTip="剪刀"
+                                                Style="{StaticResource RedPacketGestureButton}"
+                                                Click="RockPaperScissorsGesture_OnClick">
+                                            <controls:RpsGestureIcon Gesture="1"
+                                                                     Width="26"
+                                                                     Height="26"
+                                                                     IconFill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        </Button>
+                                        <Button Tag="2"
+                                                ToolTip="布"
+                                                Style="{StaticResource RedPacketGestureButton}"
+                                                Click="RockPaperScissorsGesture_OnClick">
+                                            <controls:RpsGestureIcon Gesture="2"
+                                                                     Width="26"
+                                                                     Height="26"
+                                                                     IconFill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        </Button>
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding RedPacketMessage}"
+                                                   Foreground="White"
+                                                   FontSize="15"
+                                                   FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding RedPacketTypeName}"
+                                                   Foreground="{Binding RedPacketSubtitleBrush}"
+                                                   FontSize="11"
+                                                   Margin="0,5,0,0" />
+                                        <TextBlock Text="{Binding RedPacketStakeText}"
+                                                   Foreground="#FFFFF4C8"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,3,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding RedPacketStakeText}" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DockPanel>
+                                <Border Grid.Row="1"
+                                        Background="{Binding RedPacketFooterBrush}"
+                                        Padding="14,8">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right"
+                                                   Text="摸鱼派红包"
+                                                   Foreground="{Binding RedPacketSubtitleBrush}"
+                                                   FontSize="11"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding RedPacketFooterText}"
+                                                   Foreground="#FFFFF6E8"
+                                                   FontSize="11"
+                                                   VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+
                         <controls:ChatMessageBodyView DataContext="{Binding}">
                             <controls:ChatMessageBodyView.Style>
                                 <Style TargetType="controls:ChatMessageBodyView">
@@ -226,6 +570,7 @@
                         </controls:ChatMessageBodyView>
                     </StackPanel>
                 </controls:ChatBubbleOutline>
+                </DockPanel>
             </StackPanel>
         </Grid>
     </Grid>

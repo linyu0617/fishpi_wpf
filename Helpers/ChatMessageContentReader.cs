@@ -9,15 +9,97 @@ internal static partial class ChatMessageContentReader
 {
     public static string? GetPrimaryMarkdownOrText(ChatMessageDto message)
     {
-        var fromContent = ReadMarkdownPreferringContent(message.Content);
-        if (!string.IsNullOrWhiteSpace(fromContent))
+        foreach (var candidate in new[]
+                 {
+                     ReadMarkdownPreferringContent(message.Content),
+                     message.Md,
+                     message.Markdown,
+                 })
         {
-            return fromContent;
+            if (string.IsNullOrWhiteSpace(candidate))
+            {
+                continue;
+            }
+
+            return NormalizeBody(candidate);
         }
 
         if (!string.IsNullOrWhiteSpace(message.ContentHtml))
         {
-            return StripHtml(message.ContentHtml);
+            return ToDisplayMarkdown(message.ContentHtml);
+        }
+
+        return null;
+    }
+
+    public static string NormalizeBody(string text)
+    {
+        var trimmed = text.Trim();
+        return LooksLikeHtml(trimmed) ? ToDisplayMarkdown(trimmed) : trimmed;
+    }
+
+    public static string ToDisplayMarkdown(string? htmlOrText)
+    {
+        if (string.IsNullOrWhiteSpace(htmlOrText))
+        {
+            return string.Empty;
+        }
+
+        var withImages = HtmlImgTagRegex().Replace(htmlOrText, static match =>
+        {
+            var tag = match.Value;
+            var url = ReadHtmlAttribute(tag, "src") ?? ReadHtmlAttribute(tag, "data-src");
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                return string.Empty;
+            }
+
+            var alt = ReadHtmlAttribute(tag, "alt");
+            if (string.IsNullOrWhiteSpace(alt))
+            {
+                alt = "图片";
+            }
+
+            return $"![{alt}]({url.Trim()})";
+        });
+
+        return StripHtml(withImages);
+    }
+
+    public static bool ContainsImageMarkup(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        return text.Contains("![", StringComparison.Ordinal) ||
+               text.Contains("<img", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool LooksLikeHtml(string text) =>
+        text.Contains("<img", StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("<p", StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("<br", StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("<div", StringComparison.OrdinalIgnoreCase) ||
+        text.TrimStart().StartsWith('<');
+
+    private static string? ReadHtmlAttribute(string tag, string name)
+    {
+        var pattern = $@"\b{Regex.Escape(name)}\s*=\s*(?:""(?<v>[^""]*)""|'(?<v2>[^']*)'|(?<v3>[^\s>]+))";
+        var match = Regex.Match(tag, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        foreach (var groupName in new[] { "v", "v2", "v3" })
+        {
+            var value = match.Groups[groupName].Value;
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return DecodeBasicEntities(value.Trim());
+            }
         }
 
         return null;
@@ -57,7 +139,7 @@ internal static partial class ChatMessageContentReader
             }
 
             return key.Equals("html", StringComparison.OrdinalIgnoreCase)
-                ? StripHtml(v)
+                ? ToDisplayMarkdown(v)
                 : v.Trim();
         }
 
@@ -245,6 +327,9 @@ internal static partial class ChatMessageContentReader
         @"^@\[(?<label>[^\]]+)\]\([^)]*\)\s*[:：]?\s*(?<rest>.*)$",
         RegexOptions.CultureInvariant)]
     private static partial Regex ReplyMentionAuthorRegex();
+
+    [GeneratedRegex(@"<img\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HtmlImgTagRegex();
 
     [GeneratedRegex(@"<blockquote\b[^>]*>([\s\S]*?)</blockquote>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HtmlBlockquoteRegex();

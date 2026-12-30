@@ -7,7 +7,8 @@
              MinWidth="704"
              MaxWidth="704"
              MinHeight="240"
-             MaxHeight="280">
+             MaxHeight="280"
+             Focusable="False">
     <UserControl.Resources>
         <Style x:Key="EmojiCategoryButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
@@ -16,6 +17,7 @@
             <Setter Property="Margin" Value="0,1" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -44,6 +46,7 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -246,6 +249,7 @@
                         Command="{Binding LoadMoreItemsCommand}">
                     <Button.Style>
                         <Style TargetType="Button">
+                            <Setter Property="Focusable" Value="False" />
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding CanLoadMoreItems}" Value="True">

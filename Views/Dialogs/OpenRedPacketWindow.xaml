@@ -1,0 +1,251 @@
+<Window x:Class="FishPi.Desktop.Views.Dialogs.OpenRedPacketWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:FishPi.Desktop.Views.Controls"
+        WindowStartupLocation="CenterOwner"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True">
+    <Grid Width="340">
+        <Border x:Name="LoadingBorder"
+                CornerRadius="18"
+                Background="#FF2A2B31"
+                Padding="20,16,16,20"
+                MinHeight="120">
+            <DockPanel>
+                <Button DockPanel.Dock="Right"
+                        Content="×"
+                        Width="28"
+                        Height="28"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Foreground="#FFBEBEC0"
+                        FontSize="18"
+                        Cursor="Hand"
+                        Click="CloseButton_Click" />
+                <TextBlock x:Name="LoadingText"
+                           Text="正在打开红包…"
+                           Foreground="#FFE8E8E9"
+                           FontSize="13"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           Margin="8,0,8,0" />
+            </DockPanel>
+        </Border>
+        <Border x:Name="EnvelopeBorder"
+                CornerRadius="18"
+                Visibility="Collapsed"
+                SizeChanged="EnvelopeBorder_SizeChanged">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="16,14,12,0">
+                    <Button DockPanel.Dock="Right"
+                            Content="×"
+                            Width="28"
+                            Height="28"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Foreground="#FFFFE8C8"
+                            FontSize="18"
+                            Cursor="Hand"
+                            Click="CloseButton_Click" />
+                    <StackPanel>
+                        <TextBlock x:Name="SenderText"
+                                   Text="红包"
+                                   Foreground="#FFFFF3D6"
+                                   FontSize="13"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock x:Name="TypeText"
+                                   Text="拼手气红包"
+                                   Foreground="#FFFFD9A0"
+                                   FontSize="12"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+                </DockPanel>
+
+                <StackPanel Grid.Row="1" Margin="24,18,24,12">
+                    <TextBlock x:Name="BlessingText"
+                               Text="恭喜发财，大吉大利"
+                               Foreground="White"
+                               FontSize="20"
+                               FontWeight="SemiBold"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap" />
+
+                    <StackPanel x:Name="ResultPanel" Visibility="Collapsed" Margin="0,18,0,0">
+                        <TextBlock x:Name="AmountCaption"
+                                   Text="已存入积分"
+                                   Foreground="#FFFFE8C8"
+                                   HorizontalAlignment="Center"
+                                   FontSize="12" />
+                        <TextBlock x:Name="AmountText"
+                                   Text="0"
+                                   Foreground="#FFFFF4C8"
+                                   FontSize="40"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="RpsBattlePanel" Visibility="Collapsed" Margin="0,16,0,0">
+                        <TextBlock x:Name="RpsOutcomeText"
+                                   Text="猜拳结果"
+                                   Foreground="White"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center" />
+                        <Grid Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock x:Name="SenderRoleText"
+                                           Text="发送者"
+                                           Foreground="#FFD6E6FF"
+                                           FontSize="11"
+                                           HorizontalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                                <Border x:Name="SenderGestureBadge"
+                                        Width="64"
+                                        Height="64"
+                                        CornerRadius="32"
+                                        Background="#FFF4F8FF"
+                                        Margin="0,8,0,0"
+                                        HorizontalAlignment="Center">
+                                    <controls:RpsGestureIcon x:Name="SenderGestureIcon"
+                                                             Width="42"
+                                                             Height="42"
+                                                             HorizontalAlignment="Center"
+                                                             VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock x:Name="SenderGestureName"
+                                           Text="未出拳"
+                                           Foreground="White"
+                                           FontSize="12"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,6,0,0" />
+                                <TextBlock x:Name="SenderDeltaText"
+                                           Text=""
+                                           Foreground="#FFFFF4C8"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1"
+                                       Text="VS"
+                                       Foreground="#FFFFF4C8"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center"
+                                       Margin="10,18,10,0" />
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="ClaimerRoleText"
+                                           Text="领取者"
+                                           Foreground="#FFD6E6FF"
+                                           FontSize="11"
+                                           HorizontalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                                <Border x:Name="ClaimerGestureBadge"
+                                        Width="64"
+                                        Height="64"
+                                        CornerRadius="32"
+                                        Background="#FFF4F8FF"
+                                        Margin="0,8,0,0"
+                                        HorizontalAlignment="Center">
+                                    <controls:RpsGestureIcon x:Name="ClaimerGestureIcon"
+                                                             Width="42"
+                                                             Height="42"
+                                                             HorizontalAlignment="Center"
+                                                             VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock x:Name="ClaimerGestureName"
+                                           Text="未出拳"
+                                           Foreground="White"
+                                           FontSize="12"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,6,0,0" />
+                                <TextBlock x:Name="ClaimerDeltaText"
+                                           Text=""
+                                           Foreground="#FFFFF4C8"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <TextBlock x:Name="StatusText"
+                               Foreground="#FFFFE8C8"
+                               FontSize="12"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Margin="0,12,0,0" />
+                </StackPanel>
+
+                <Border Grid.Row="2"
+                        Background="#FFF7EFE4"
+                        CornerRadius="0,0,18,18"
+                        Padding="16,12,16,18"
+                        MinHeight="88">
+                    <StackPanel>
+                        <TextBlock x:Name="ProgressText"
+                                   Text="领取详情"
+                                   Foreground="#FF8A5A32"
+                                   FontSize="12"
+                                   Margin="0,0,0,8" />
+                        <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="ClaimsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <TextBlock DockPanel.Dock="Right"
+                                                       Text="{Binding AmountText}"
+                                                       Foreground="{Binding AmountBrush}"
+                                                       FontWeight="SemiBold" />
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding DisplayName}"
+                                                           Foreground="#FF3A2A22"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding DetailText}"
+                                                           Foreground="#FF8A5A32"
+                                                           FontSize="11"
+                                                           Margin="0,2,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding DetailText}" Value="">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

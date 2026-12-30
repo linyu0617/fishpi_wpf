@@ -5,7 +5,8 @@
              xmlns:controls="clr-namespace:FishPi.Desktop.Views.Controls"
              MinWidth="280"
              MaxWidth="380"
-             MaxHeight="260">
+             MaxHeight="260"
+             Focusable="False">
     <UserControl.Resources>
         <!-- 与主窗口 NavRailEntryButton 选中态一致：半透明白 -->
         <Style x:Key="MentionRowButton" TargetType="Button">
@@ -16,6 +17,7 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="ToolTip" Value="选择此人" />
             <Setter Property="Template">

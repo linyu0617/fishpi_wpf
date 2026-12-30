@@ -25,9 +25,8 @@ public static partial class ChatMessagePresentation
         return type switch
         {
             "unavailable" => CreateUnavailable(id, createdAt, authorName, authorAccountKey, authorLoginName, isOutgoing),
-            "redpacket" or "red_packet" => CreateCard(
-                id, createdAt, authorName, authorAccountKey, authorLoginName, isOutgoing,
-                ChatMessageDisplayKind.RedPacket, "红包", ExtractCardSummary(message, "红包消息")),
+            "redpacket" or "red_packet" => CreateRedPacket(
+                id, createdAt, authorName, authorAccountKey, authorLoginName, isOutgoing, message),
             "weather" => CreateCard(
                 id, createdAt, authorName, authorAccountKey, authorLoginName, isOutgoing,
                 ChatMessageDisplayKind.Weather, "天气", ExtractWeatherSummary(message)),
@@ -55,6 +54,32 @@ public static partial class ChatMessagePresentation
             ChatMessageDisplayKind.Unavailable,
             previewText: $"{authorName}：[消息暂不可读]",
             segments: new[] { new ChatMessageSegment { Kind = ChatMessageSegmentKind.Plain, Text = "[消息暂不可读]" } });
+
+    private static ChatMessageItemViewModel CreateRedPacket(
+        string id,
+        DateTimeOffset? createdAt,
+        string authorName,
+        string authorAccountKey,
+        string? authorLoginName,
+        bool isOutgoing,
+        ChatMessageDto message)
+    {
+        var snapshot = RedPacketCardReader.Read(message);
+        var typeName = RedPacketRules.DisplayName(snapshot.Type);
+        var preview = $"{authorName}：[{typeName}] {snapshot.Message}";
+        return new ChatMessageItemViewModel(
+            id,
+            createdAt,
+            authorName,
+            authorAccountKey,
+            authorLoginName,
+            isOutgoing,
+            ChatMessageDisplayKind.RedPacket,
+            previewText: preview,
+            cardTitle: typeName,
+            cardDetail: snapshot.Message,
+            redPacket: snapshot);
+    }
 
     private static ChatMessageItemViewModel CreateCard(
         string id,
@@ -136,10 +161,16 @@ public static partial class ChatMessagePresentation
             }
 
             replyBody = htmlBody;
-            var htmlMain = ChatMessageContentReader.StripHtml(remainingHtml);
-            if (!string.IsNullOrWhiteSpace(htmlMain))
+            if (string.IsNullOrWhiteSpace(mainBody) ||
+                !ChatMessageContentReader.ContainsImageMarkup(mainBody))
             {
-                mainBody = htmlMain;
+                var htmlMain = ChatMessageContentReader.ToDisplayMarkdown(remainingHtml);
+                if (!string.IsNullOrWhiteSpace(htmlMain) &&
+                    (string.IsNullOrWhiteSpace(mainBody) ||
+                     ChatMessageContentReader.ContainsImageMarkup(htmlMain)))
+                {
+                    mainBody = htmlMain;
+                }
             }
         }
 
@@ -219,7 +250,8 @@ public static partial class ChatMessagePresentation
             segments: segments,
             replyAuthor: replyAuthor,
             replyPreview: replyBody,
-            clientTag: string.IsNullOrWhiteSpace(message.Client) ? null : message.Client.Trim());
+            clientTag: string.IsNullOrWhiteSpace(message.Client) ? null : message.Client.Trim(),
+            repeatContent: mainBody);
     }
 
     private static string? TryInferAuthorFromRawFooter(string raw)
@@ -321,7 +353,7 @@ public static partial class ChatMessagePresentation
             if (m.Groups["image"].Success)
             {
                 var alt = m.Groups["imgalt"].Value;
-                var url = m.Groups["imgurl"].Value;
+                var url = m.Groups["imgurl"].Value.Trim().Trim('<', '>');
                 if (ChatEmojiSegmentFactory.CreateInlineImageEmoji(alt, url) is { } inlineEmoji)
                 {
                     list.Add(inlineEmoji);
@@ -406,7 +438,7 @@ public static partial class ChatMessagePresentation
     private static partial Regex CodeMarkdownRegex();
 
     [GeneratedRegex(
-        @"(?<image>!\[(?<imgalt>[^\]]*)\]\((?<imgurl>[^)]+)\))|(?<mention>@\[[^\]]+\]\([^)]+\))|(?<link>\[(?<linklabel>[^\]]+)\]\((?<linkurl>[^)]+)\))|(?<emoji>:(?<emojialias>[^:\s\x00-\x1f]{1,64}):)|(?<at>@[A-Za-z0-9_.\u4e00-\u9fff-]+)",
+        @"(?<image>!\[(?<imgalt>[^\]]*)\]\(\s*<?(?<imgurl>[^>\s)]+)>?(?:\s+(?:""[^""]*""|'[^']*'))?\s*\))|(?<mention>@\[[^\]]+\]\([^)]+\))|(?<link>\[(?<linklabel>[^\]]+)\]\((?<linkurl>[^)]+)\))|(?<emoji>:(?<emojialias>[^:\s\x00-\x1f]{1,64}):)|(?<at>@[A-Za-z0-9_.\u4e00-\u9fff-]+)",
         RegexOptions.CultureInvariant)]
     private static partial Regex TokenRegex();
 

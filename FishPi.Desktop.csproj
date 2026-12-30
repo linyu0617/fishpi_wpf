@@ -15,6 +15,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="FishPi.Desktop.Tests\**" />
+    <EmbeddedResource Remove="FishPi.Desktop.Tests\**" />
+    <None Remove="FishPi.Desktop.Tests\**" />
+    <Page Remove="FishPi.Desktop.Tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Common\Image\icon.ico" />
     <Resource Include="Common\Image\down.png" />
     <Resource Include="Common\Image\Edit.png" />
@@ -23,6 +30,21 @@
     <Resource Include="Common\Image\Nav\*.png" />
     <Resource Include="Common\Image\Session\*.png" />
     <Resource Include="Common\Image\Chat\*.png" />
+    <Content Include="Common\Image\Chat\RpsRock.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Common\Image\Chat\RpsScissors.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Common\Image\Chat\RpsPaper.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Common\Image\Chat\PlusOne.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Common\Image\Chat\Quote.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Resource Include="Common\Image\ShortcutFeatures\*.png" />
   </ItemGroup>
 

@@ -1225,7 +1225,8 @@
                                        Source="/Common/Image/Session/History.png" />
                             </Button>
                             <Button Style="{StaticResource SessionListShortcutIconButton}"
-                                    ToolTip="红包">
+                                    ToolTip="红包"
+                                    Click="ComposerRedPacketButton_Click">
                                 <Image Width="14"
                                        Height="14"
                                        RenderOptions.BitmapScalingMode="HighQuality"
@@ -1274,11 +1275,38 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Title}"
-                                                           FontSize="14"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="White"
-                                                           VerticalAlignment="Center" />
+                                                <StackPanel Orientation="Horizontal"
+                                                            VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontSize="14"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="White"
+                                                               VerticalAlignment="Center" />
+                                                    <Border MinWidth="18"
+                                                            Height="18"
+                                                            Padding="5,0"
+                                                            Margin="8,0,0,0"
+                                                            CornerRadius="9"
+                                                            Background="#FFE54545"
+                                                            VerticalAlignment="Center">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding ShowUnreadBadge}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding UnreadBadgeText}"
+                                                                   FontSize="10"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="White"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center" />
+                                                    </Border>
+                                                </StackPanel>
                                                 <TextBlock Grid.Column="1"
                                                            FontFamily="Segoe MDL2 Assets"
                                                            FontSize="11"
@@ -1601,8 +1629,17 @@
                         <StackPanel Grid.Column="2"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center">
-                            <Button Style="{StaticResource ChromeIconButton}"
-                                    ToolTip="视频">
+                            <Button ToolTip="视频">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ChromeIconButton}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsHallChatSession}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
                                 <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
                                     <Rectangle.OpacityMask>
                                         <ImageBrush ImageSource="/Common/Image/Chat/Video.png"
@@ -1610,8 +1647,18 @@
                                     </Rectangle.OpacityMask>
                                 </Rectangle>
                             </Button>
-                            <Button Style="{StaticResource ChromeIconButton}"
-                                    ToolTip="公告">
+                            <Button ToolTip="清风明月"
+                                    Click="BreezemoonButton_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ChromeIconButton}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsChatModule}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
                                 <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
                                     <Rectangle.OpacityMask>
                                         <ImageBrush ImageSource="/Common/Image/Chat/Announcement.png"
@@ -1619,8 +1666,17 @@
                                     </Rectangle.OpacityMask>
                                 </Rectangle>
                             </Button>
-                            <Button Style="{StaticResource ChromeIconButton}"
-                                    ToolTip="文件">
+                            <Button ToolTip="文件">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ChromeIconButton}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsHallChatSession}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
                                 <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
                                     <Rectangle.OpacityMask>
                                         <ImageBrush ImageSource="/Common/Image/Chat/File.png"
@@ -1628,8 +1684,17 @@
                                     </Rectangle.OpacityMask>
                                 </Rectangle>
                             </Button>
-                            <Button Style="{StaticResource ChromeIconButton}"
-                                    ToolTip="加好友">
+                            <Button ToolTip="加好友">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ChromeIconButton}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsHallChatSession}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
                                 <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
                                     <Rectangle.OpacityMask>
                                         <ImageBrush ImageSource="/Common/Image/Chat/AddFriend.png"
@@ -1637,8 +1702,17 @@
                                     </Rectangle.OpacityMask>
                                 </Rectangle>
                             </Button>
-                            <Button Style="{StaticResource ChromeIconButton}"
-                                    ToolTip="搜索聊天记录">
+                            <Button ToolTip="搜索聊天记录">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ChromeIconButton}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsHallChatSession}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
                                 <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
                                     <Rectangle.OpacityMask>
                                         <ImageBrush ImageSource="/Common/Image/Chat/SearchHistory.png"
@@ -1655,8 +1729,18 @@
                                     </Rectangle.OpacityMask>
                                 </Rectangle>
                             </Button>
-                            <Button Style="{StaticResource ChromeIconButton}"
-                                    ToolTip="设置">
+                            <Button ToolTip="设置"
+                                    Click="HallSettingsButton_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ChromeIconButton}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsHallChatSession}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
                                 <Rectangle Style="{StaticResource ChatHeaderMonochromeIcon}">
                                     <Rectangle.OpacityMask>
                                         <ImageBrush ImageSource="/Common/Image/Chat/Settings.png"
@@ -1776,8 +1860,53 @@
                                             <RowDefinition Height="*" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
-                                        <Border Grid.Row="0"
-                                                Margin="8,6,8,0"
+                                        <StackPanel Grid.Row="0">
+                                        <Border Margin="8,6,8,0"
+                                                Padding="8,6"
+                                                CornerRadius="8"
+                                                Background="#FF232428"
+                                                BorderBrush="#FF3A3B40"
+                                                BorderThickness="1">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasComposerQuote}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right"
+                                                        Width="24"
+                                                        Height="24"
+                                                        Padding="0"
+                                                        FontSize="11"
+                                                        Foreground="#FF8E8E93"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Content="✕"
+                                                        ToolTip="取消引用"
+                                                        Command="{Binding ClearComposerQuoteCommand}" />
+                                                <Border Width="3"
+                                                        CornerRadius="2"
+                                                        Background="#FF5C5E66"
+                                                        Margin="0,1,8,1" />
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding ComposerQuoteHeader}"
+                                                               FontSize="12"
+                                                               Foreground="#FFB0B0B5"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding ComposerQuotePreview}"
+                                                               FontSize="12"
+                                                               Foreground="#FF85868A"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Margin="8,6,8,0"
                                                 Padding="6"
                                                 CornerRadius="8"
                                                 Background="#FF232428"
@@ -1844,14 +1973,15 @@
                                                         Command="{Binding RemoveComposerAttachmentCommand}" />
                                             </Grid>
                                         </Border>
+                                        </StackPanel>
                                         <Grid Grid.Row="1">
                                             <TextBox x:Name="ComposerTextBox"
                                                      Style="{StaticResource ChatComposerBox}"
-                                                     Text="{Binding DraftMessage, UpdateSourceTrigger=PropertyChanged}"
-                                                     IsReadOnly="{Binding IsSending}"
+                                                     Text="{Binding DraftMessage, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
                                                      VerticalAlignment="Stretch"
                                                      TextChanged="ComposerTextBox_TextChanged"
-                                                     PreviewKeyDown="ComposerTextBox_PreviewKeyDown" />
+                                                     PreviewKeyDown="ComposerTextBox_PreviewKeyDown"
+                                                     LostKeyboardFocus="ComposerTextBox_LostKeyboardFocus" />
                                             <TextBlock Text="请输入消息"
                                                        IsHitTestVisible="False"
                                                        Margin="8,12,8,8"
@@ -1882,10 +2012,19 @@
                                                     Content="&#xE76E;"
                                                     Click="ComposerEmojiButton_Click" />
                                             <Button x:Name="ComposerRedPacketButton"
-                                                    Style="{StaticResource ComposerToolbarIconButton}"
                                                     ToolTip="红包"
-                                                    Visibility="Collapsed"
                                                     Click="ComposerRedPacketButton_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button"
+                                                           BasedOn="{StaticResource ComposerToolbarIconButton}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsHallChatSession}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
                                                 <Rectangle Style="{StaticResource ComposerToolbarMonochromeIcon}">
                                                     <Rectangle.OpacityMask>
                                                         <ImageBrush ImageSource="/Common/Image/Session/RedPacket.png"
@@ -1920,6 +2059,7 @@
                                                PlacementTarget="{Binding ElementName=ComposerEmojiButton}"
                                                Placement="Top"
                                                StaysOpen="False"
+                                               Focusable="False"
                                                AllowsTransparency="True"
                                                PopupAnimation="Fade">
                                             <controls:ComposerEmojiPanelView x:Name="ComposerEmojiPanel"
@@ -1930,6 +2070,7 @@
                                                PlacementTarget="{Binding ElementName=ComposerTextBox}"
                                                Placement="Top"
                                                StaysOpen="False"
+                                               Focusable="False"
                                                AllowsTransparency="True"
                                                PopupAnimation="Fade"
                                                Closed="ComposerMentionPopup_Closed">
@@ -1948,11 +2089,13 @@
                                                     <ColumnDefinition Width="1" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <Button Grid.Column="0"
+                                                <Button x:Name="ComposerSendButton"
+                                                        Grid.Column="0"
                                                         Style="{StaticResource ComposerSendPartButton}"
                                                         Padding="14,8,10,8"
                                                         Focusable="False"
                                                         Content="发送"
+                                                        PreviewMouseLeftButtonDown="ComposerSendButton_PreviewMouseLeftButtonDown"
                                                         Command="{Binding SendMessageCommand}" />
                                                 <Border Grid.Column="1"
                                                         Background="#33FFFFFF"
@@ -1973,6 +2116,7 @@
                                                PlacementTarget="{Binding ElementName=SendScheduleButton}"
                                                Placement="Top"
                                                StaysOpen="False"
+                                               Focusable="False"
                                                AllowsTransparency="True"
                                                PopupAnimation="Fade">
                                             <Border Background="#FF2A2B30"
@@ -2089,6 +2233,100 @@
                         </Border>
                         <controls:ComposerShortcutPanelView Grid.Row="1"
                                                             DataContext="{Binding ComposerShortcutPanel}" />
+                    </Grid>
+                </Border>
+
+                <Border x:Name="HallSettingsSidePanel"
+                        Grid.RowSpan="3"
+                        Width="320"
+                        HorizontalAlignment="Right"
+                        Background="#FF1A1B20"
+                        BorderBrush="#FF2E2F35"
+                        BorderThickness="1,0,0,0"
+                        Panel.ZIndex="6"
+                        Visibility="Collapsed"
+                        ClipToBounds="True">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="HallSettingsSidePanelTransform"
+                                            X="320" />
+                    </Border.RenderTransform>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0"
+                                Padding="16,8"
+                                MinHeight="{Binding ElementName=ChatDetailHeaderBorder, Path=ActualHeight}"
+                                BorderBrush="{StaticResource Brush.PanelBorder}"
+                                BorderThickness="0,0,0,1">
+                            <Grid>
+                                <TextBlock Text="聊天室设置"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <Button Style="{StaticResource ChromeIconButton}"
+                                        Width="38"
+                                        Height="38"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        FontWeight="Bold"
+                                        Content="&#xE711;"
+                                        ToolTip="关闭"
+                                        Focusable="False"
+                                        Click="HallSettingsSidePanelClose_Click" />
+                            </Grid>
+                        </Border>
+                        <controls:HallSettingsPanelView Grid.Row="1"
+                                                        DataContext="{Binding HallSettingsPanel}" />
+                    </Grid>
+                </Border>
+
+                <Border x:Name="BreezemoonSidePanel"
+                        Grid.RowSpan="3"
+                        Width="420"
+                        HorizontalAlignment="Right"
+                        Background="#FF1A1B20"
+                        BorderBrush="#FF2E2F35"
+                        BorderThickness="1,0,0,0"
+                        Panel.ZIndex="6"
+                        Visibility="Collapsed"
+                        ClipToBounds="True">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="BreezemoonSidePanelTransform"
+                                            X="420" />
+                    </Border.RenderTransform>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0"
+                                Padding="16,8"
+                                MinHeight="{Binding ElementName=ChatDetailHeaderBorder, Path=ActualHeight}"
+                                BorderBrush="{StaticResource Brush.PanelBorder}"
+                                BorderThickness="0,0,0,1">
+                            <Grid>
+                                <TextBlock Text="清风明月"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <Button Style="{StaticResource ChromeIconButton}"
+                                        Width="38"
+                                        Height="38"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        FontWeight="Bold"
+                                        Content="&#xE711;"
+                                        ToolTip="关闭"
+                                        Focusable="False"
+                                        Click="BreezemoonSidePanelClose_Click" />
+                            </Grid>
+                        </Border>
+                        <controls:BreezemoonPanelView Grid.Row="1"
+                                                      DataContext="{Binding BreezemoonPanel}" />
                     </Grid>
                 </Border>
             </Grid>

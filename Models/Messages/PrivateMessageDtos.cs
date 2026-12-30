@@ -138,6 +138,15 @@ public sealed class PrivateMessageDto
     [JsonPropertyName("summary")]
     public string? Summary { get; init; }
 
+    [JsonPropertyName("preview")]
+    public string? Preview { get; init; }
+
+    [JsonPropertyName("markdown")]
+    public string? Markdown { get; init; }
+
+    [JsonPropertyName("md")]
+    public string? Md { get; init; }
+
     [JsonPropertyName("fromSelf")]
     public bool FromSelf { get; init; }
 

@@ -148,5 +148,5 @@ public static class PrivateMessagePresentation
         return fromSentAt?.ToUnixTimeMilliseconds() ?? 0;
     }
 
-    private static string? ResolveMarkdown(PrivateMessageDto message) => PrivateMessageText.ResolvePreview(message);
+    private static string? ResolveMarkdown(PrivateMessageDto message) => PrivateMessageText.ResolveMarkdown(message);
 }

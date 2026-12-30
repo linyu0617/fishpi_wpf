@@ -7,7 +7,15 @@ namespace FishPi.Desktop.Helpers;
 /// </summary>
 public static class ColoredEmojiPreview
 {
-    private const string TwemojiCdnBase = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/";
+    private const string TwemojiAssetPath = "/gh/jdecked/twemoji@15.1.0/assets/72x72/";
+
+    /// <summary>优先走当前网络更稳的镜像，失败时由图片加载器再试其它 jsDelivr 节点。</summary>
+    public static readonly string[] TwemojiCdnHosts =
+    [
+        "gcore.jsdelivr.net",
+        "cdn.jsdelivr.net",
+        "fastly.jsdelivr.net",
+    ];
 
     public static bool IsEmojiGrapheme(string? text)
     {
@@ -109,6 +117,33 @@ public static class ColoredEmojiPreview
             return null;
         }
 
-        return TwemojiCdnBase + string.Join('-', parts) + ".png";
+        return "https://" + TwemojiCdnHosts[0] + TwemojiAssetPath + string.Join('-', parts) + ".png";
+    }
+
+    public static IReadOnlyList<string> EnumerateJsDelivrMirrorUrls(string absoluteUrl)
+    {
+        if (!Uri.TryCreate(absoluteUrl, UriKind.Absolute, out var uri) ||
+            uri.Host.IndexOf("jsdelivr.net", StringComparison.OrdinalIgnoreCase) < 0)
+        {
+            return [absoluteUrl];
+        }
+
+        var urls = new List<string>(TwemojiCdnHosts.Length + 1);
+        foreach (var host in TwemojiCdnHosts)
+        {
+            var builder = new UriBuilder(uri) { Host = host };
+            var mirrored = builder.Uri.ToString();
+            if (!urls.Contains(mirrored, StringComparer.OrdinalIgnoreCase))
+            {
+                urls.Add(mirrored);
+            }
+        }
+
+        if (!urls.Contains(absoluteUrl, StringComparer.OrdinalIgnoreCase))
+        {
+            urls.Add(absoluteUrl);
+        }
+
+        return urls;
     }
 }

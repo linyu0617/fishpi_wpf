@@ -25,10 +25,9 @@ public sealed class ChatImageLoader
 
     private static ChatImageLoader? _current;
 
-    private static readonly HttpClient PublicEmojiHttpClient = new()
-    {
-        Timeout = TimeSpan.FromSeconds(20),
-    };
+    private static readonly HttpClient PublicEmojiHttpClient = CreateMediaHttpClient();
+
+    private static readonly HttpClient MediaHttpClient = CreateMediaHttpClient();
 
     private readonly AuthSession _session;
 
@@ -81,6 +80,24 @@ public sealed class ChatImageLoader
         return bytes;
     }
 
+    public async Task<byte[]?> GetEmojiBytesAsync(string? imageUrl, CancellationToken cancellationToken = default)
+    {
+        var key = ResolveAbsoluteUrl(imageUrl);
+        if (key.Length == 0)
+        {
+            return null;
+        }
+
+        if (_bytesCache.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        return IsPublicEmojiAsset(key)
+            ? await DownloadPublicEmojiBytesAsync(key, cancellationToken).ConfigureAwait(false)
+            : await GetImageBytesAsync(imageUrl, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<BitmapImage?> GetEmojiBitmapAsync(string? imageUrl, CancellationToken cancellationToken = default)
     {
         var key = ResolveAbsoluteUrl(imageUrl);
@@ -94,10 +111,8 @@ public sealed class ChatImageLoader
             return cached;
         }
 
-        var bytes = IsPublicEmojiAsset(key)
-            ? await DownloadPublicEmojiBytesAsync(key, cancellationToken).ConfigureAwait(false)
-            : await GetImageBytesAsync(imageUrl, cancellationToken).ConfigureAwait(false);
-        if (bytes is null || GifImageAnimator.IsGif(bytes))
+        var bytes = await GetEmojiBytesAsync(imageUrl, cancellationToken).ConfigureAwait(false);
+        if (bytes is null)
         {
             return null;
         }
@@ -188,40 +203,76 @@ public sealed class ChatImageLoader
             return cached;
         }
 
-        try
+        foreach (var candidate in ColoredEmojiPreview.EnumerateJsDelivrMirrorUrls(absoluteUrl))
         {
-            using var response = await PublicEmojiHttpClient.GetAsync(absoluteUrl, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
+            try
             {
-                return null;
-            }
+                using var response = await PublicEmojiHttpClient.GetAsync(candidate, cancellationToken).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                {
+                    continue;
+                }
 
-            var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-            if (bytes.Length == 0)
+                var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+                if (bytes.Length == 0)
+                {
+                    continue;
+                }
+
+                _bytesCache[absoluteUrl] = bytes;
+                return bytes;
+            }
+            catch
             {
-                return null;
+                // 当前镜像失败时继续试下一个节点。
             }
+        }
 
-            _bytesCache[absoluteUrl] = bytes;
-            return bytes;
-        }
-        catch
-        {
-            return null;
-        }
+        return null;
     }
 
     private async Task<byte[]?> DownloadBytesAsync(string absoluteUrl, CancellationToken cancellationToken)
     {
+        var publicBytes = await SendImageRequestAsync(
+                MediaHttpClient,
+                absoluteUrl,
+                authorize: false,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (publicBytes is not null)
+        {
+            return publicBytes;
+        }
+
+        if (!ShouldAuthorizeRequest(absoluteUrl) || string.IsNullOrEmpty(_session.AccessToken))
+        {
+            return null;
+        }
+
+        return await SendImageRequestAsync(
+                _httpClient,
+                absoluteUrl,
+                authorize: true,
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<byte[]?> SendImageRequestAsync(
+        HttpClient client,
+        string absoluteUrl,
+        bool authorize,
+        CancellationToken cancellationToken)
+    {
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, absoluteUrl);
-            if (ShouldAuthorizeRequest(absoluteUrl) && !string.IsNullOrEmpty(_session.AccessToken))
+            request.Headers.TryAddWithoutValidation("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8");
+            if (authorize && !string.IsNullOrEmpty(_session.AccessToken))
             {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _session.AccessToken);
             }
 
-            using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 return null;
@@ -234,6 +285,16 @@ public sealed class ChatImageLoader
         {
             return null;
         }
+    }
+
+    private static HttpClient CreateMediaHttpClient()
+    {
+        var client = new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(20),
+        };
+        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "FishPi.Desktop/0.1 (WPF)");
+        return client;
     }
 
     private static bool IsPublicEmojiAsset(string absoluteUrl)
@@ -264,13 +325,18 @@ public sealed class ChatImageLoader
             return true;
         }
 
-        if (IsPublicEmojiAsset(absoluteUrl))
+        if (IsPublicEmojiAsset(absoluteUrl) || IsPublicCdnHost(uri.Host))
         {
             return false;
         }
 
-        return uri.Host.Contains("fishpi.cn", StringComparison.OrdinalIgnoreCase);
+        return uri.Host.Equals("fishpi.cn", StringComparison.OrdinalIgnoreCase) ||
+               uri.Host.Equals("www.fishpi.cn", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool IsPublicCdnHost(string host) =>
+        host.Equals("file.fishpi.cn", StringComparison.OrdinalIgnoreCase) ||
+        host.EndsWith(".file.fishpi.cn", StringComparison.OrdinalIgnoreCase);
 
     private static BitmapImage? LoadFrozenBitmapFromUri(string absoluteUrl, int decodePixelWidth)
     {

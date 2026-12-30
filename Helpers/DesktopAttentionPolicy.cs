@@ -17,4 +17,8 @@ public static class DesktopAttentionPolicy
 
     public static bool ShouldFlashForSystemUnread(int previous, int current) =>
         current > previous;
+
+    /// <summary>窗口未激活或已最小化时，才需要任务栏闪烁。</summary>
+    public static bool ShouldFlashTaskbar(bool isWindowActive, bool isMinimized) =>
+        isMinimized || !isWindowActive;
 }

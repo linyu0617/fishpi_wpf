@@ -105,6 +105,21 @@ public sealed class FishPiUserService : IFishPiUserService
         return "—";
     }
 
+    public async Task<PublicUserData?> GetPublicUserAsync(
+        string userName,
+        CancellationToken cancellationToken = default)
+    {
+        var key = userName.Trim();
+        if (key.Length == 0)
+        {
+            return null;
+        }
+
+        var path = $"api/v3/users/{Uri.EscapeDataString(key)}";
+        var result = await _api.GetAsync<PublicUserData>(path, cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess ? result.Data : null;
+    }
+
     public async Task<UserProfileCard> LoadPublicProfileCardAsync(
         string userName,
         CancellationToken cancellationToken = default)
